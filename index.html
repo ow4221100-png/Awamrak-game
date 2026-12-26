@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>أوامرك طلبات - لعبة التوصيل</title>
+<meta name="description" content="العب لعبة أوامرك طلبات التفاعلية في مدينة 6 أكتوبر الحقيقية مباشرة من المتصفح واستمتع بتحديات التوصيل.">
+<meta property="og:title" content="أوامرك طلبات - لعبة التوصيل">
+<meta property="og:description" content="العب لعبة أوامرك طلبات مباشرة من المتصفح في 6 أكتوبر.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+HANDOFF (v4): Expanded 3D 6th of October City map (Awamrak / أوامرك طلبات).
+Real-world-inspired layout:
+- محور 26 يوليو (26th of July Corridor) at z = -40
+- المحور المركزي (Central Axis) at z = 40
+- طريق النصر / السنترال (El Nasr / Central Rd) at x = 20
+- ميدان وجامع الحصري, دايموند مول, فاميلي مول, نادي 6 أكتوبر, دولفين مول, غرب سوميد, مسجد الشرطة, كمبوند الخمايل, هايبر وان.
+GPS-style heading-up minimap with orthogonal road routing, distance/arrow indicator, and tap-to-expand full city map.
+Medium default graphics (Low/Medium/High switcher).
+Robotic speechSynthesis removed; ready for real user MP3/OGG recordings in CUSTOM_CRASH_SOUNDS.
+-->
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:system-ui,Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0}
+.box{position:fixed;background:rgba(15,23,42,.84);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);color:#fff;border-radius:14px;padding:8px 12px;font-size:13px;z-index:2;border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 18px rgba(0,0,0,.24)}
+#hud{top:calc(8px + env(safe-area-inset-top,0px));right:8px;max-width:46vw;line-height:1.48}
+#logo{display:inline-block;background:linear-gradient(135deg,#0f766e,#14b8a6);border-radius:8px;padding:2px 9px;font-weight:800;margin-bottom:2px}
+#area-badge{display:inline-block;background:rgba(250,204,21,.2);color:#fde047;border:1px solid rgba(250,204,21,.35);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;margin-top:2px}
+#controls-bar{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.mini-btn{font:inherit;font-size:11px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;padding:4px 8px;cursor:pointer}
+.mini-btn.active{background:#14b8a6;color:#042f2e}
+#left{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:8px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;z-index:2;direction:ltr}
+#left #phone{position:static;direction:rtl;width:min(220px,46vw);border:2px solid #14b8a6}
+#map-wrap{position:relative;width:138px;height:138px;border-radius:16px;overflow:hidden;border:2px solid rgba(94,234,212,.75);background:rgba(15,23,42,.92);box-shadow:0 8px 20px rgba(0,0,0,.38);cursor:pointer}
+#map{position:static;width:138px;height:138px;display:block}
+#nav-pill{position:absolute;bottom:4px;left:4px;right:4px;background:rgba(15,23,42,.88);border-radius:8px;padding:2px 6px;color:#5eead4;font-size:11px;font-weight:800;text-align:center;direction:rtl;pointer-events:none;border:1px solid rgba(94,234,212,.3)}
+#map-modal{position:fixed;inset:0;background:rgba(2,6,23,.82);z-index:10;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px}
+#map-modal.open{display:flex}
+#big-map{width:min(90vw,460px);height:min(90vw,460px);border-radius:18px;border:2px solid #14b8a6;background:#0f172a;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+button.act{font:inherit;border:0;border-radius:10px;background:#14b8a6;color:#062b27;font-weight:700;padding:7px 14px;cursor:pointer;margin-top:6px}
+button.act.sec{background:rgba(255,255,255,.2);color:#fff}
+.pad{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;direction:ltr;z-index:2;align-items:center}
+.pad button{width:64px;height:64px;font-size:24px;border:0;border-radius:50%;background:rgba(255,255,255,.84);color:#0f172a;font-weight:800;touch-action:none;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.pad button.horn{width:50px;height:50px;font-size:20px;background:#facc15;color:#1f2937}
+#bubble{position:fixed;top:24%;left:50%;transform:translate(-50%,0) scale(.85);background:#fff;color:#111;border:3px solid #dc2626;border-radius:20px;padding:10px 18px;font-size:clamp(18px,4.5vw,26px);font-weight:900;z-index:5;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;box-shadow:0 10px 26px rgba(0,0,0,.35);text-align:center;white-space:nowrap}
+#bubble.show{opacity:1;transform:translate(-50%,-10px) scale(1)}
+#bubble::after{content:'';position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);border:10px solid transparent;border-top-color:#dc2626;border-bottom:0}
+#msg-toast{margin-top:4px;color:#fde047;font-weight:700;font-size:12px}
+#nav-hint{color:#93c5fd;font-size:11px;font-weight:700;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="hud" class="box">
+  <div id="hud-info"></div>
+  <div id="controls-bar">
+    <button class="mini-btn" id="btn-audio">🔊 الصوت: شغّال</button>
+    <button class="mini-btn" id="btn-music">🎵 مهرجان: مقفول</button>
+    <button class="mini-btn active" id="btn-qual">🎨 جودة: Medium</button>
+  </div>
+</div>
+<div id="left">
+  <div id="phone" class="box"></div>
+  <div id="map-wrap" title="اضغط لتكبير خريطة 6 أكتوبر">
+    <canvas id="map" width="220" height="220"></canvas>
+    <div id="nav-pill">🗺 اضغط للخريطة</div>
+  </div>
+</div>
+<div id="map-modal">
+  <canvas id="big-map" width="520" height="520"></canvas>
+  <div style="color:#cbd5e1;font-size:13px;font-weight:700;text-align:center">خريطة مدينة 6 أكتوبر — اضغط إغلاق للرجوع</div>
+  <button class="act" id="close-map">إغلاق الخريطة</button>
+</div>
+<div id="bubble">حاسب يا أسطى!</div>
+<div class="pad" style="left:10px"><button data-k="l">◀</button><button data-k="r">▶</button></div>
+<div class="pad" style="right:10px"><button class="horn" id="btn-horn" title="كلاكس (H)">📣</button><button data-k="d">▼</button><button data-k="u">▲</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), rnd=a=>a[Math.random()*a.length|0];
+
+/* =========================================================
+   إعدادات الصوت (تم إلغاء صوت الـ AI الآلي)
+   ضع أسماء ملفاتك الصوتية الحقيقية (MP3/OGG) هنا بعد رفعها على GitHub
+   مثال: const CUSTOM_CRASH_SOUNDS = ['hasseb.ogg', 'ya_am.mp3'];
+   ========================================================= */
+const CUSTOM_CRASH_SOUNDS = [];
+const CRASH_LINES = [
+  'حاسب يا أسطى!',
+  'إيه يا عم ما تفتح!',
+  'خلي بالك يا ابني!',
+  'أنت أعمى ولا إيه؟!',
+  'في إيه يا عم انت راكب صاروخ؟',
+  'يا ساتر يا رب!',
+  'مش شايف الطريق يا كابتن؟',
+  'العربية لسه طالعة من السمكري!'
+];
+
+let audioCtx=null, soundOn=true, musicOn=false, musicTimer=null, beatStep=0, engineOsc=null, engineGain=null;
+function initAudio(){
+  if(audioCtx) return;
+  try{
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    engineOsc = audioCtx.createOscillator();
+    engineGain = audioCtx.createGain();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 65;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 260;
+    engineGain.gain.value = 0;
+    engineOsc.connect(filter); filter.connect(engineGain); engineGain.connect(audioCtx.destination);
+    engineOsc.start();
+  }catch(e){}
+}
+addEventListener('pointerdown',()=>{initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();},{once:false});
+addEventListener('keydown',()=>{initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();},{once:false});
+
+function playTone(freq,dur,type='sine',vol=.15,slide=0){
+  if(!soundOn||!audioCtx) return;
+  const t=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide),t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+dur);
+}
+function playHorn(){
+  initAudio();
+  if(!soundOn) return;
+  playTone(420,.14,'sawtooth',.08); playTone(520,.14,'sawtooth',.06);
+  setTimeout(()=>{playTone(420,.22,'sawtooth',.09); playTone(520,.22,'sawtooth',.07);},160);
+}
+function playCash(){
+  playTone(880,.1,'triangle',.12);
+  setTimeout(()=>playTone(1174,.18,'triangle',.14),90);
+}
+function playCrashFX(){
+  if(soundOn&&audioCtx){
+    const len=audioCtx.sampleRate*.28, buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+    const src=audioCtx.createBufferSource(), g=audioCtx.createGain();
+    src.buffer=buf; g.gain.value=.38; src.connect(g); g.connect(audioCtx.destination); src.start();
+    playTone(135,.26,'sawtooth',.22,32);
+  }
+  const line = rnd(CRASH_LINES);
+  const b = $('bubble');
+  b.textContent = line;
+  b.classList.add('show');
+  clearTimeout(b._t);
+  b._t = setTimeout(()=>b.classList.remove('show'), 2200);
+  if(soundOn && CUSTOM_CRASH_SOUNDS.length){
+    try{const a=new Audio(rnd(CUSTOM_CRASH_SOUNDS));a.volume=.95;a.play().catch(()=>{});}catch(e){}
+  }
+}
+function startBeat(){
+  if(musicTimer) return;
+  const scale=[220,233.08,277.18,293.66,329.63,349.23,440];
+  const melody=[0,2,3,2,0,3,4,2, 0,2,3,4,5,4,3,2];
+  musicTimer = setInterval(()=>{
+    if(!musicOn||!soundOn||!audioCtx||audioCtx.state!=='running') return;
+    const s = beatStep % 16;
+    if(s%4===0 || s===14) playTone(135,.14,'sine',.22,42);
+    if(s===2||s===6||s===10||s===13||s===15) playTone(s%2?260:190,.065,'triangle',.11,110);
+    if(s%2===1) playTone(1800,.025,'square',.018,900);
+    if(s%2===0){const n=scale[melody[(beatStep/2|0)%melody.length]];playTone(n,.12,'sawtooth',.032,n*1.01);}
+    beatStep++;
+  }, 118);
+}
+$('btn-audio').onclick=()=>{soundOn=!soundOn;$('btn-audio').textContent=soundOn?'🔊 الصوت: شغّال':'🔇 الصوت: مكتوم';if(!soundOn&&engineGain)engineGain.gain.value=0;};
+$('btn-music').onclick=()=>{initAudio();musicOn=!musicOn;$('btn-music').textContent=musicOn?'🎵 مهرجان: شغّال':'🎵 مهرجان: مقفول';$('btn-music').classList.toggle('active',musicOn);if(musicOn)startBeat();};
+$('btn-horn').onpointerdown=e=>{e.stopPropagation();playHorn();};
+
+/* =========================================================
+   إعدادات الجودة (Low / Medium / High) - الافتراضي: Medium
+   ========================================================= */
+const QUALITIES=['Low','Medium','High'];
+let qualIdx=1;
+let save={money:0,xp:0};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem('awamrak')||'{}'))}catch(e){}
+const level=()=>1+(save.xp/100|0);
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0xcfe9f7, 0.0046);
+const cam=new THREE.PerspectiveCamera(62,1,.1,460);
+const ren=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+ren.shadowMap.enabled=true;
+ren.shadowMap.type=THREE.PCFSoftShadowMap;
+ren.toneMapping=THREE.ACESFilmicToneMapping;
+ren.toneMappingExposure=1.08;
+document.body.prepend(ren.domElement);
+
+function applyQuality(){
+  const q=QUALITIES[qualIdx];
+  $('btn-qual').textContent='🎨 جودة: '+q;
+  if(q==='Low'){ren.setPixelRatio(1);ren.shadowMap.enabled=false;scene.fog.density=0.0062;}
+  else if(q==='Medium'){ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.shadowMap.enabled=true;sun.shadow.mapSize.set(1024,1024);scene.fog.density=0.0046;}
+  else{ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;sun.shadow.mapSize.set(2048,2048);scene.fog.density=0.0036;}
+  ren.setSize(innerWidth,innerHeight);
+}
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+
+// سماء متدرجة
+const skyCanvas=document.createElement('canvas');skyCanvas.width=16;skyCanvas.height=256;
+const skG=skyCanvas.getContext('2d');
+const grad=skG.createLinearGradient(0,0,0,256);
+grad.addColorStop(0,'#2b7ec9');grad.addColorStop(0.55,'#87ceeb');grad.addColorStop(1,'#f3ead8');
+skG.fillStyle=grad;skG.fillRect(0,0,16,256);
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(420,24,16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(skyCanvas),side:THREE.BackSide,fog:false})));
+
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x9b8362,0.8));
+const sun=new THREE.DirectionalLight(0xfff4df,0.95);
+sun.position.set(110,150,90);
+sun.castShadow=true;
+sun.shadow.camera.left=-190;sun.shadow.camera.right=190;sun.shadow.camera.top=190;sun.shadow.camera.bottom=-190;
+sun.shadow.camera.near=20;sun.shadow.camera.far=420;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.bias=-0.0006;
+scene.add(sun);
+$('btn-qual').onclick=()=>{qualIdx=(qualIdx+1)%3;applyQuality();};
+
+function stdMat(c,rough=0.78,metal=0.05,map=null){const o={color:c,roughness:rough,metalness:metal};if(map)o.map=map;return new THREE.MeshStandardMaterial(o);}
+function box(w,h,d,c,x,y,z,p=scene,cast=true,rough=0.8,metal=0.05){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stdMat(c,rough,metal));
+  m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;p.add(m);return m;
+}
+function cyl(r,h,c,x,y,z,p=scene,n=16,cast=true){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,n),stdMat(c,0.75,0.08));
+  m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;p.add(m);return m;
+}
+function dome(r,x,y,z,c=0xd9c7a0){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,14,0,Math.PI*2,0,Math.PI/2),stdMat(c,0.65,0.08));
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+}
+function sign(text,x,z,y=10,bg='#0f766e',border='#5eead4'){
+  const c=document.createElement('canvas');c.width=360;c.height=80;const g=c.getContext('2d');
+  g.fillStyle=bg;g.beginPath();g.roundRect(4,4,352,72,18);g.fill();
+  g.strokeStyle=border;g.lineWidth=5;g.stroke();
+  g.fillStyle='#fff';g.font='bold 33px Tahoma';g.textAlign='center';g.direction='rtl';g.fillText(text,180,52);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));
+  s.scale.set(11.5,2.55,1);s.position.set(x,y,z);scene.add(s);
+}
+
+/* =========================================================
+   خريطة مدينة 6 أكتوبر الموسّعة (360 × 360 متر)
+   ========================================================= */
+const WORLD_MIN=-175, WORLD_MAX=175;
+// شبكة الشوارع الرئيسية (6 طرق رأسية × 5 طرق أفقية)
+const ROADS_X=[-160,-100,-40,20,80,140];
+const ROADS_Z=[-100,-40,40,100,160];
+
+const groundCanvas=document.createElement('canvas');groundCanvas.width=groundCanvas.height=128;
+const gg=groundCanvas.getContext('2d');gg.fillStyle='#dcc6a0';gg.fillRect(0,0,128,128);
+for(let i=0;i<900;i++){gg.fillStyle=Math.random()>.5?'rgba(160,130,90,.09)':'rgba(255,245,220,.12)';gg.fillRect(Math.random()*128,Math.random()*128,3,3);}
+const groundTex=new THREE.CanvasTexture(groundCanvas);groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(38,38);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(500,1,500),stdMat(0xffffff,0.95,0,groundTex));
+ground.position.set(-10,-.55,30);ground.receiveShadow=true;scene.add(ground);
+
+function asphaltTex(vert,wide){
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const g=c.getContext('2d');g.fillStyle=wide?'#31363f':'#3c4149';g.fillRect(0,0,256,256);
+  for(let i=0;i<1600;i++){g.fillStyle=Math.random()>.5?'rgba(255,255,255,.04)':'rgba(0,0,0,.09)';g.fillRect(Math.random()*256,Math.random()*256,2,2);}
+  g.fillStyle=wide?'rgba(250,204,21,.75)':'rgba(255,255,255,.75)';
+  if(vert){for(let y=10;y<256;y+=56)g.fillRect(123,y,10,30);}
+  else{for(let x=10;x<256;x+=56)g.fillRect(x,123,30,10);}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(vert?1:22, vert?22:1);return t;
+}
+const rMatV=stdMat(0xffffff,0.9,0.02,asphaltTex(true,false));
+const rMatH=stdMat(0xffffff,0.9,0.02,asphaltTex(false,false));
+const rMatWide=stdMat(0xffffff,0.88,0.02,asphaltTex(false,true));
+
+// الشوارع الرأسية (طريق النصر x=20 هو شريان الحصري)
+ROADS_X.forEach(x=>{
+  const w=(x===20)?14:11;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,.1,290),rMatV);
+  m.position.set(x,0,30);m.receiveShadow=true;scene.add(m);
+});
+// الشوارع الأفقية (محور 26 يوليو z=-40 والمحور المركزي z=40 أعرض)
+ROADS_Z.forEach(z=>{
+  const isMajor=(z===-40||z===40);
+  const w=isMajor?15:11;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(330,.11,w),isMajor?rMatWide:rMatH);
+  m.position.set(-10,0,z);m.receiveShadow=true;scene.add(m);
+});
+
+// ميدان الحصري الدائري (Roundabout)
+const plaza=cyl(14,0.14,0x31363f,20,0.02,40,scene,32,false);
+cyl(6.2,0.55,0x16a34a,20,0.22,40,scene,24,false);
+cyl(2.2,1.6,0xd6c6a5,20,0.9,40,scene,16);
+cyl(0.8,3.6,0x38bdf8,20,2.2,40,scene,12); // نافورة ميدان الحصري
+
+// لافتات المحاور الرئيسية
+sign('محور 26 يوليو',-10,-40,11,'#1e3a8a','#93c5fd');
+sign('المحور المركزي',-40,40,11,'#1e3a8a','#93c5fd');
+sign('ميدان الحصري',20,40,11.5,'#0f766e','#fde047');
+
+// البلوكات الخاصة (المعالم الحقيقية) — متتمنعش مباني عشوائية فوقها
+const specials=[
+  {cx:20,cz:70,name:'جامع الحصري'},
+  {cx:-10,cz:10,name:'دايموند مول'},
+  {cx:50,cz:10,name:'فاميلي مول'},
+  {cx:50,cz:-10,name:'نادي 6 أكتوبر'},
+  {cx:50,cz:-70,name:'دولفين مول'},
+  {cx:-70,cz:-70,name:'غرب سوميد'},
+  {cx:-130,cz:-70,name:'غرب سوميد'},
+  {cx:-10,cz:-70,name:'غرب سوميد'},
+  {cx:110,cz:-70,name:'مسجد الشرطة'},
+  {cx:110,cz:0,name:'كمبوند الخمايل'},
+  {cx:110,cz:70,name:'هايبر وان'}
+];
+const solids=[];
+function facade(base){
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle=base;g.fillRect(0,0,256,256);
+  for(let i=0;i<900;i++){g.fillStyle='rgba(80,50,25,.05)';g.fillRect(Math.random()*256,Math.random()*256,3,3);}
+  for(let y=24;y<256;y+=84)for(let x=20;x<256;x+=80){
+    g.fillStyle='#2a3b4c';g.fillRect(x,y,40,44);
+    g.fillStyle='rgba(160,210,240,.35)';g.fillRect(x+4,y+4,14,16);g.fillRect(x+22,y+4,14,16);
+    g.fillStyle='#7c5030';g.fillRect(x+18,y,4,44);
+    g.fillStyle='#9aa0a6';g.fillRect(x-8,y+44,56,9);
+    if(Math.random()<.3){g.fillStyle='#f1f5f9';g.fillRect(x+28,y+56,26,15);g.fillStyle='#64748b';g.fillRect(x+32,y+60,10,8);}
+  }
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+function block(x,z,w=12,d=12,minF=2,maxF=5){
+  if(!block.t)block.t=['#ead5b3','#d4a87e','#f4e8cd','#cf977a','#e2cfb1'].map(facade);
+  const floors=minF+(Math.random()*(maxF-minF+1)|0),h=floors*4,t=rnd(block.t).clone();t.needsUpdate=true;t.repeat.set(2,floors*.75);
+  const side=stdMat(0xffffff,0.82,0.02,t),top=stdMat(0xa8977e,0.92,0);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,top,top,side,side]);
+  m.position.set(x,h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+  box(2,1.4,2,0x64748b,x+2,h+.7,z-2);
+  solids.push([x,z,w/2+1,d/2+1]);
+}
+function isNearSpecial(x,z){
+  // Avoid roads + landmark zones
+  if(ROADS_X.some(r=>Math.abs(x-r)<14)) return true;
+  if(ROADS_Z.some(r=>Math.abs(z-r)<14)) return true;
+  if(specials.some(s=>Math.abs(x-s.cx)<26 && Math.abs(z-s.cz)<26)) return true;
+  return false;
+}
+// توليد أحياء سكنية (الحي الأول/الثاني/السابع/الثامن/المتميز) بين الطرق
+for(let ix=0;ix<ROADS_X.length-1;ix++){
+  for(let iz=0;iz<ROADS_Z.length-1;iz++){
+    const cx=(ROADS_X[ix]+ROADS_X[ix+1])/2;
+    const cz=(ROADS_Z[iz]+ROADS_Z[iz+1])/2;
+    // Skip main landmark cells
+    if(cx===-70&&cz===-70 || cx===-130&&cz===-70 || cx===-10&&cz===-70) continue; // غرب سوميد فيلات
+    if(cx===50&&cz===-70) continue; // دولفين مول
+    if(cx===50&&cz===0) continue;   // فاميلي + نادي 6 أكتوبر
+    if(cx===-10&&cz===0) continue;  // دايموند مول
+    if(cx===110&&cz===-70) continue;// مسجد الشرطة
+    if(cx===110&&cz===0) continue;  // كمبوند الخمايل
+    if(cx===110&&cz===70) continue; // هايبر وان
+    if(cx===20&&cz===70) continue;  // جامع الحصري
+    for(const [dx,dz] of [[-12,-14],[12,-14],[-12,14],[12,14]]){
+      if(!isNearSpecial(cx+dx,cz+dz)) block(cx+dx,cz+dz,12,12,2,5);
+    }
+  }
+}
+
+/* ===== المعالم الحقيقية لمدينة 6 أكتوبر ===== */
+
+// 1) جامع الحصري (جنوب ميدان الحصري على المحور المركزي)
+box(26,.3,24,0xc8c0ae,20,.1,72,scene,false);
+box(20,9,18,0xede0c2,20,4.5,72);
+dome(6.5,20,9,72,0xe6d5b2);
+for(const a of [-7,7])for(const b of [-6.5,6.5])dome(2.1,20+a,9,72+b,0xe6d5b2);
+for(const a of [-11,11]){cyl(1.1,26,0xede0c2,20+a,13,62);cyl(1.7,.6,0xb89b6a,20+a,19,62);dome(1.2,20+a,26,62);cyl(.12,2,0xd4af37,20+a,28,62);}
+solids.push([20,72,11,10]);
+sign('جامع الحصري',20,60,12,'#0f766e','#fde047');
+
+// 2) دايموند مول (أمام ميدان الحصري مباشرةً)
+box(26,.25,22,0xd6d3d1,-10,.1,10,scene,false);
+box(20,10,16,0xf8fafc,-10,5,10,scene,true,0.35,0.2);
+box(20.4,5.5,16.4,0x0ea5e9,-10,6.2,10,scene,false,0.12,0.72); // واجهة زجاجية زرقاء
+box(16,1.8,1.2,0x0f172a,-10,10.8,18.2);
+solids.push([-10,10,11,9]);
+sign('دايموند مول',-10,10,14,'#0369a1','#7dd3fc');
+
+// 3) فاميلي مول (طريق النصر / السنترال، بجوار الحصري ونادي أكتوبر)
+box(24,.25,18,0xd6d3d1,50,.1,14,scene,false);
+box(18,8.5,13,0xfff7ed,50,4.25,14);
+box(18.4,3.5,13.4,0xea580c,50,7.2,14);
+box(12,3.5,0.4,0x1e293b,50,2,20.6,scene,false,0.1,0.7);
+solids.push([50,14,10,7.5]);
+sign('فاميلي مول',50,14,12.5,'#c2410c','#fdba74');
+
+// 4) نادي 6 أكتوبر الرياضي (أمام دولفين مول على محور 26 يوليو)
+box(36,.22,24,0x15803d,50,.1,-14,scene,false); // ملعب كرة قدم أخضر
+box(36,.3,24,0x1d4ed8,50,.06,-14,scene,false); // تراك/إطار أزرق
+box(30,0.05,18,0x22c55e,50,.22,-14,scene,false);
+box(0.4,0.06,18,0xffffff,50,.24,-14,scene,false); // خط المنتصف
+box(36,2.2,0.5,0xe2e8f0,50,1.1,-26); // سور أمامي
+box(36,2.2,0.5,0xe2e8f0,50,1.1,-2);
+sign('نادي 6 أكتوبر',50,-14,11.5,'#1d4ed8','#fde047');
+
+// 5) دولفين مول (مقابل نادي 6 أكتوبر عبر محور 26 يوليو)
+box(34,.25,24,0xe2e8f0,50,.1,-70,scene,false);
+box(28,9,18,0xf1f5f9,50,4.5,-70);
+box(28.5,4.2,18.5,0x0284c7,50,6.5,-70,scene,false,0.12,0.65);
+dome(5,50,9,-70,0x38bdf8); // قبة دولفين زرقاء
+solids.push([50,-70,15,10]);
+sign('دولفين مول',50,-70,14.5,'#0284c7','#e0f2fe');
+
+// 6) غرب سوميد (مجاورات فيلات خضراء فخمة جنب دولفين مول)
+for(const wx of [-130,-70,-10]){
+  box(38,.18,36,0x65a30d,wx,.06,-70,scene,false);
+  for(const [dx,dz] of [[-10,-9],[10,-9],[-10,9],[10,9]]){
+    box(8,5.5,8,0xfef3c7,wx+dx,2.75,-70+dz);
+    box(9.2,1,9.2,0xb45309,wx+dx,6,-70+dz);
+    solids.push([wx+dx,-70+dz,4.6,4.6]);
+  }
+}
+sign('غرب سوميد',-70,-70,11,'#15803d','#bbf7d0');
+sign('مجاورة غرب سوميد',-130,-70,11,'#15803d','#bbf7d0');
+
+// 7) مسجد الشرطة (شرق محور 26 يوليو)
+box(26,.3,24,0xc8c0ae,110,.1,-70,scene,false);
+box(16,8,14,0xf6f3ec,110,4,-70);
+dome(5,110,8,-70,0xf0ece0);
+cyl(1,20,0xf6f3ec,99,10,-62);
+dome(1.2,99,20,-62,0x1e3a8a);
+box(16.2,.9,14.2,0x1e3a8a,110,7.2,-70);
+solids.push([110,-70,9,8]);
+sign('مسجد الشرطة',110,-70,12.5,'#1e3a8a','#e2e8f0');
+
+// 8) كمبوند الخمايل (جنوب مسجد الشرطة)
+box(34,.22,30,0x4d7c0f,110,.08,0,scene,false);
+for(const [dx,dz] of [[-8,-7],[8,-7],[-8,7],[8,7]]){
+  box(8,5,8,0xf5ebd8,110+dx,2.5,dz);
+  box(9,.8,9,0x9a3412,110+dx,5.4,dz);
+  solids.push([110+dx,dz,4.5,4.5]);
+}
+sign('كمبوند الخمايل',110,0,11.5,'#3f6212','#fef08a');
+
+// 9) هايبر وان (المدخل الشرقي)
+box(34,.26,24,0xe5e7eb,110,.1,72,scene,false);
+box(28,8,16,0xf97316,110,4,72);
+box(28.4,2.5,16.4,0xffffff,110,6.2,72);
+solids.push([110,72,15,9]);
+sign('هايبر وان',110,72,12.5,'#ea580c','#ffedd5');
+
+// أشجار وأرصفة على المحاور الرئيسية
+for(const x of ROADS_X)for(let z=-95;z<=150;z+=28){
+  if(ROADS_Z.some(rz=>Math.abs(z-rz)<12)) continue;
+  cyl(.2,3.6,0x7c5a38,x+8.5,1.8,z,scene,7);
+  const f=new THREE.Mesh(new THREE.SphereGeometry(1.6,9,7),stdMat(0x2f853b,0.88,0));
+  f.position.set(x+8.5,4.2,z);f.scale.set(1,0.75,1);f.castShadow=true;scene.add(f);
+}
+
+// المحلات الحقيقية للاستلام + بيوت العملاء للتوصيل
+const shops=[
+  {n:'مطعم دايموند مول',x:-10,z:26},
+  {n:'كشري الحصري',x:20,z:55},
+  {n:'فود كورت فاميلي مول',x:50,z:28},
+  {n:'برجر دولفين مول',x:50,z:-52},
+  {n:'مشويات نادي أكتوبر',x:50,z:-30},
+  {n:'سوبر ماركت هايبر وان',x:110,z:52},
+  {n:'شاورما غرب سوميد',x:-70,z:-42}
+];
+shops.forEach(s=>{
+  box(3.2,3.8,3.2,0x0f766e,s.x,1.9,s.z);
+  box(3.6,0.5,3.6,0xfacc15,s.x,4,s.z);
+});
+
+const homes=[
+  {n:'غرب سوميد (فيلا 12)',x:-130,z:-42},
+  {n:'غرب سوميد (فيلا 4)',x:-10,z:-42},
+  {n:'كمبوند الخمايل',x:82,z:0},
+  {n:'خلف الحصري',x:-20,z:100},
+  {n:'الحي السابع',x:-100,z:40},
+  {n:'الحي الثامن',x:-100,z:100},
+  {n:'بجوار مسجد الشرطة',x:82,z:-70},
+  {n:'ميدان فاميلي مول',x:20,z:10},
+  {n:'غرب سوميد (المجاورة 3)',x:-160,z:-40}
+];
+
+function getAreaName(x,z){
+  if(Math.hypot(x-20,z-40)<32) return 'ميدان الحصري';
+  if(Math.hypot(x+10,z-10)<24) return 'دايموند مول';
+  if(Math.hypot(x-50,z-14)<24) return 'فاميلي مول';
+  if(Math.hypot(x-50,z+14)<24) return 'نادي 6 أكتوبر';
+  if(Math.hypot(x-50,z+70)<26) return 'دولفين مول';
+  if(z<-40 && x<15) return 'غرب سوميد';
+  if(Math.hypot(x-110,z+70)<28) return 'مسجد الشرطة';
+  if(Math.hypot(x-110,z)<28) return 'كمبوند الخمايل';
+  if(Math.hypot(x-110,z-72)<30) return 'هايبر وان';
+  if(Math.abs(z+40)<10) return 'محور 26 يوليو';
+  if(Math.abs(z-40)<10) return 'المحور المركزي';
+  return 'مدينة 6 أكتوبر';
+}
+
+/* ===== المركبات والموتوسيكل ===== */
+function wheel(p,r,x,z){cyl(r,.3,0x171717,x,r,z,p,14).rotation.z=Math.PI/2;cyl(r*.52,.33,0xd1d5db,x,r,z,p,10).rotation.z=Math.PI/2;}
+function moto(color,delivery){
+  const g=new THREE.Group();
+  wheel(g,.5,0,1.1);wheel(g,.5,0,-1);
+  box(.45,.4,1.4,0x27272a,0,.7,0,g,true,0.4,0.4);
+  box(.62,.45,.75,color,0,1.15,.35,g,true,0.28,0.55);
+  box(.5,.2,1.2,0x111827,0,1.1,-.5,g);
+  box(.14,1,.14,0xd1d5db,0,.95,1,g,true,0.25,0.8).rotation.x=-.4;
+  box(1.15,.1,.1,0x111111,0,1.55,.8,g);
+  box(.36,.3,.2,0xfff7c2,0,1.35,1.05,g,false,0.1,0.1);
+  box(.16,.16,1.1,0x9ca3af,.35,.55,-.7,g,true,0.2,0.85);
+  box(.6,1,.4,0x1e293b,0,1.8,-.1,g);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),stdMat(0xc68a5e,0.7,0));head.position.set(0,2.55,0);head.castShadow=true;g.add(head);
+  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.32,12,9,0,Math.PI*2,0,Math.PI*0.62),stdMat(delivery?0xfacc15:0x1f2937,0.25,0.35));helmet.position.set(0,2.6,0);helmet.castShadow=true;g.add(helmet);
+  if(delivery){box(1.02,.92,.82,0x14b8a6,0,1.65,-1.05,g,true,0.35,0.15);box(.9,.16,.05,0xffffff,0,1.7,-1.47,g,false,0.4,0);}
+  return g;
+}
+function car(color,len,cab){
+  const g=new THREE.Group();
+  box(2.02,.72,len,color,0,.8,0,g,true,0.28,0.5);
+  box(1.8,.68,cab,color,0,1.72,-.2,g,true,0.28,0.5);
+  box(1.86,.44,cab-.4,0x1e293b,0,1.72,-.2,g,false,0.12,0.65);
+  box(1.7,.44,cab+.06,0x1e293b,0,1.72,-.2,g,false,0.12,0.65);
+  for(const z of [len/2-.72,-len/2+.72])for(const x of [-.96,.96])wheel(g,.44,x,z);
+  for(const x of [-.65,.65]){box(.42,.22,.1,0xfff7c2,x,.95,len/2,g,false,0.1,0.2);box(.42,.22,.1,0xef4444,x,.95,-len/2,g,false,0.15,0.2);}
+  return g;
+}
+
+const bike=moto(0xb91c1c,true);scene.add(bike);
+// سهم توجيه ثلاثي الأبعاد فوق الموتوسيكل (GPS Arrow)
+const navArrow=new THREE.Group();
+const arrowShaft=new THREE.Mesh(new THREE.ConeGeometry(0.45,1.2,4),new THREE.MeshBasicMaterial({color:0xfacc15}));
+arrowShaft.rotation.x=Math.PI/2;
+navArrow.add(arrowShaft);
+navArrow.position.set(0,3.8,0);
+navArrow.visible=false;
+scene.add(navArrow);
+
+const ring=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,18,24,1,true),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.4,side:THREE.DoubleSide}));
+ring.visible=false;scene.add(ring);
+
+// حركة مرور أوسع في 6 أكتوبر
+const cars=[];
+const models=[()=>car(0xd1d5db,4.2,2.2),()=>car(0x991b1b,3.8,2),()=>car(0xf8fafc,4.5,2.4),()=>car(0x0f172a,4.3,2.2),()=>moto(0x111827),()=>moto(0x2563eb)];
+for(let i=0;i<24;i++){
+  const m=models[i%models.length]();scene.add(m);
+  const vert=i%2===0;
+  const lane=vert ? ROADS_X[i%ROADS_X.length]+3 : ROADS_Z[i%ROADS_Z.length]+3;
+  const dir=(i%4<2)?1:-1;
+  cars.push({m,vert,lane,dir,p:Math.random()*280-140,v:(10+Math.random()*9)*dir});
+}
+
+let streak=0,state='offer',order,time=0,msg='',msgT=0,speed=0,ang=0,flat=0,hitT=0;
+bike.position.set(20,0,26); // البداية أمام ميدان الحصري ودايموند مول
+const say=t=>{msg=t;msgT=3.4};
+
+function newOrder(){
+  const s=rnd(shops),h=rnd(homes),d=Math.abs(s.x-h.x)+Math.abs(s.z-h.z);
+  order={s,h,pay:25+(d/6|0)+level()*4,limit:Math.round(d/15+16-Math.min(level(),6)*.7)};
+  state='offer';ring.visible=false;navArrow.visible=false;phone();
+}
+function phone(){
+  const p=$('phone');
+  if(state==='offer'){
+    p.innerHTML='📱 أوردر جديد في 6 أكتوبر<br><b>'+order.s.n+'</b><br>← '+order.h.n+'<br>الأجرة: '+order.pay+' ج<br><button class="act" id="ok">اقبل</button> <button class="act sec" id="no">ارفض</button>';
+    $('ok').onclick=()=>{
+      initAudio();state='pick';
+      const dist=Math.abs(order.s.x-bike.position.x)+Math.abs(order.s.z-bike.position.z);
+      time=Math.round(dist/14+16);
+      ring.visible=true;ring.position.set(order.s.x,9,order.s.z);
+      playTone(620,.08,'triangle',.1);phone();
+    };
+    $('no').onclick=newOrder;
+  }else{
+    p.innerHTML=(state==='pick'?'🍔 استلم من <b>'+order.s.n+'</b>':'🏠 وصّل إلى <b>'+order.h.n+'</b>')+'<div id="nav-hint">⏱ <span id="t"></span></div>';
+  }
+}
+function arrive(){
+  if(state==='pick'){
+    state='drop';time=order.limit;ring.position.set(order.h.x,9,order.h.z);
+    playTone(720,.1,'triangle',.12);say('استلمت الأوردر! اتبع سهم الـ GPS');phone();
+  }else{
+    const tip=Math.round(order.pay*.5*Math.max(0,time/order.limit));
+    streak++;save.money+=order.pay+tip+(streak-1)*5;save.xp+=40;store();playCash();
+    say('وصلت! '+order.pay+' ج + تيبس '+tip+' ج + سلسلة '+(streak-1)*5+' ج');newOrder();
+  }
+}
+function store(){try{localStorage.setItem('awamrak',JSON.stringify(save))}catch(e){}}
+
+const key={},names={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+addEventListener('keydown',e=>{if(names[e.code]){key[names[e.code]]=1;e.preventDefault();}if(e.code==='KeyH')playHorn();});
+addEventListener('keyup',e=>{if(names[e.code])key[names[e.code]]=0;});
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>{initAudio();key[b.dataset.k]=1};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>key[b.dataset.k]=0});
+
+// تكبير الخريطة عند الضغط عليها
+const mapCtx=$('map').getContext('2d');
+const bigMapCtx=$('big-map').getContext('2d');
+let bigOpen=false;
+$('map-wrap').onclick=()=>{bigOpen=true;$('map-modal').classList.add('open');drawBigMap();};
+$('close-map').onclick=()=>{bigOpen=false;$('map-modal').classList.remove('open');};
+
+// حساب أقرب طريق على شبكة الشوارع (GPS Orthogonal Route)
+function nearestRoadX(x){return ROADS_X.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);}
+function nearestRoadZ(z){return ROADS_Z.reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a);}
+
+function drawMiniMap(p,ang){
+  const W=220,H=220,cx=W/2,cy=H/2,scale=0.68; // zoom level showing ~320m diameter
+  mapCtx.clearRect(0,0,W,H);
+  mapCtx.fillStyle='#0f172a';mapCtx.fillRect(0,0,W,H);
+
+  mapCtx.save();
+  mapCtx.translate(cx,cy);
+  // تدوير الخريطة باتجاه الموتوسيكل (Heading-Up GPS)
+  mapCtx.rotate(ang);
+  const tx=x=>(x-p.x)*scale, tz=z=>(z-p.z)*scale;
+
+  // رسم الشوارع
+  mapCtx.strokeStyle='#475569';mapCtx.lineCap='round';
+  ROADS_X.forEach(x=>{mapCtx.lineWidth=(x===20)?11:8;mapCtx.beginPath();mapCtx.moveTo(tx(x),tz(-120));mapCtx.lineTo(tx(x),tz(175));mapCtx.stroke();});
+  ROADS_Z.forEach(z=>{mapCtx.lineWidth=(z===-40||z===40)?12:8;mapCtx.beginPath();mapCtx.moveTo(tx(-175),tz(z));mapCtx.lineTo(tx(155),tz(z));mapCtx.stroke();});
+
+  // مسار الـ GPS الموجه نحو الهدف
+  if(ring.visible){
+    const gx=ring.position.x, gz=ring.position.z;
+    const rx=nearestRoadX(p.x), rz=nearestRoadZ(gz);
+    mapCtx.strokeStyle='#22d3ee';mapCtx.lineWidth=4;mapCtx.setLineDash([7,5]);
+    mapCtx.beginPath();
+    mapCtx.moveTo(tx(p.x),tz(p.z));
+    mapCtx.lineTo(tx(rx),tz(p.z));
+    mapCtx.lineTo(tx(rx),tz(rz));
+    mapCtx.lineTo(tx(gx),tz(rz));
+    mapCtx.lineTo(tx(gx),tz(gz));
+    mapCtx.stroke();
+    mapCtx.setLineDash([]);
+    // نقطة الهدف النابضة
+    mapCtx.fillStyle='#facc15';
+    mapCtx.beginPath();mapCtx.arc(tx(gx),tz(gz),8,0,Math.PI*2);mapCtx.fill();
+    mapCtx.strokeStyle='#fff';mapCtx.lineWidth=2;mapCtx.stroke();
+  }
+
+  // نقاط المعالم الرئيسية
+  const pts=[
+    [20,60,'الحصري'],[-10,10,'دايموند'],[50,14,'فاميلي'],
+    [50,-14,'النادي'],[50,-70,'دولفين'],[-70,-70,'سوميد'],
+    [110,72,'هايبر'],[110,0,'الخمايل'],[110,-70,'الشرطة']
+  ];
+  mapCtx.font='bold 14px Tahoma';mapCtx.textAlign='center';
+  pts.forEach(([x,z,lbl])=>{
+    mapCtx.fillStyle='#94a3b8';mapCtx.beginPath();mapCtx.arc(tx(x),tz(z),3.5,0,7);mapCtx.fill();
+  });
+  mapCtx.restore();
+
+  // سهم اللاعب الثابت في المنتصف (يشير للأمام دائماً)
+  mapCtx.fillStyle='#14b8a6';mapCtx.strokeStyle='#fff';mapCtx.lineWidth=2;
+  mapCtx.beginPath();
+  mapCtx.moveTo(cx,cy-11);mapCtx.lineTo(cx+8,cy+9);mapCtx.lineTo(cx,cy+5);mapCtx.lineTo(cx-8,cy+9);
+  mapCtx.closePath();mapCtx.fill();mapCtx.stroke();
+
+  if(ring.visible){
+    const dist=Math.round(Math.hypot(ring.position.x-p.x,ring.position.z-p.z));
+    $('nav-pill').textContent='📍 '+dist+' م (اضغط للخريطة)';
+  }else{
+    $('nav-pill').textContent='🗺 اضغط للخريطة';
+  }
+}
+
+function drawBigMap(){
+  if(!bigOpen) return;
+  const W=520,H=520,pad=32;
+  const mx=x=>pad+(x+175)/345*(W-pad*2);
+  const mz=z=>pad+(z+115)/290*(H-pad*2);
+  bigMapCtx.fillStyle='#0f172a';bigMapCtx.fillRect(0,0,W,H);
+  bigMapCtx.strokeStyle='#475569';
+  ROADS_X.forEach(x=>{bigMapCtx.lineWidth=(x===20)?11:7;bigMapCtx.beginPath();bigMapCtx.moveTo(mx(x),mz(-110));bigMapCtx.lineTo(mx(x),mz(170));bigMapCtx.stroke();});
+  ROADS_Z.forEach(z=>{bigMapCtx.lineWidth=(z===-40||z===40)?12:7;bigMapCtx.beginPath();bigMapCtx.moveTo(mx(-170),mz(z));bigMapCtx.lineTo(mx(150),mz(z));bigMapCtx.stroke();});
+
+  if(ring.visible){
+    bigMapCtx.strokeStyle='#22d3ee';bigMapCtx.lineWidth=4;bigMapCtx.setLineDash([8,6]);
+    bigMapCtx.beginPath();bigMapCtx.moveTo(mx(bike.position.x),mz(bike.position.z));bigMapCtx.lineTo(mx(ring.position.x),mz(ring.position.z));bigMapCtx.stroke();
+    bigMapCtx.setLineDash([]);
+    bigMapCtx.fillStyle='#facc15';bigMapCtx.beginPath();bigMapCtx.arc(mx(ring.position.x),mz(ring.position.z),10,0,7);bigMapCtx.fill();
+  }
+  const labels=[
+    [20,72,'جامع الحصري','#5eead4'],[-10,10,'دايموند مول','#7dd3fc'],[50,14,'فاميلي مول','#fdba74'],
+    [50,-14,'نادي 6 أكتوبر','#93c5fd'],[50,-70,'دولفين مول','#bae6fd'],[-70,-70,'غرب سوميد','#86efac'],
+    [110,-70,'مسجد الشرطة','#cbd5e1'],[110,0,'الخمايل','#bef264'],[110,72,'هايبر وان','#fdba74']
+  ];
+  bigMapCtx.font='bold 14px Tahoma';bigMapCtx.textAlign='center';
+  labels.forEach(([x,z,t,c])=>{
+    bigMapCtx.fillStyle=c;bigMapCtx.beginPath();bigMapCtx.arc(mx(x),mz(z),6,0,7);bigMapCtx.fill();
+    bigMapCtx.fillStyle='#fff';bigMapCtx.fillText(t,mx(x),mz(z)-10);
+  });
+  // موقع اللاعب
+  bigMapCtx.fillStyle='#14b8a6';bigMapCtx.beginPath();bigMapCtx.arc(mx(bike.position.x),mz(bike.position.z),8,0,7);bigMapCtx.fill();
+  bigMapCtx.strokeStyle='#fff';bigMapCtx.lineWidth=2.5;bigMapCtx.stroke();
+}
+
+let last=performance.now(), camShake=0, bikeLean=0;
+applyQuality();
+
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const max=flat>0?8:26;flat-=dt;hitT-=dt;msgT-=dt;camShake=Math.max(0,camShake-dt*3);
+  speed+=((key.u?max:key.d?-8:0)-speed)*dt*(key.u||key.d?1.6:2.6);
+  const steer=(key.l?1:0)-(key.r?1:0);
+  ang+=steer*dt*2.2*Math.max(-1,Math.min(1,speed/6));
+  const targetLean=-steer*Math.min(1,Math.abs(speed)/14)*0.28;
+  bikeLean+=(targetLean-bikeLean)*Math.min(1,dt*8);
+
+  const p=bike.position;
+  const nx=Math.max(WORLD_MIN,Math.min(155,p.x+Math.sin(ang)*speed*dt));
+  const nz=Math.max(-115,Math.min(WORLD_MAX,p.z+Math.cos(ang)*speed*dt));
+  if(solids.some(s=>Math.abs(nx-s[0])<(s[2]||6.2)&&Math.abs(nz-s[1])<(s[3]||6.2))){speed*=-.3;camShake=0.45;}
+  else{p.x=nx;p.z=nz;}
+  bike.rotation.set(0,ang,bikeLean);
+
+  if(ring.visible){
+    navArrow.visible=true;
+    navArrow.position.set(p.x,3.8,p.z);
+    navArrow.lookAt(ring.position.x,3.8,ring.position.z);
+  }else{navArrow.visible=false;}
+
+  if(engineOsc&&engineGain){
+    engineOsc.frequency.setTargetAtTime(58+Math.abs(speed)*4.5,audioCtx.currentTime,0.08);
+    engineGain.gain.setTargetAtTime(soundOn?0.02+Math.abs(speed)*0.0012:0,audioCtx.currentTime,0.08);
+  }
+
+  for(const c of cars){
+    c.p+=c.v*dt;
+    if(c.vert){
+      if(c.p>170)c.p=-110; if(c.p<-110)c.p=170;
+      c.m.position.set(c.lane,0,c.p);
+      c.m.rotation.y=c.dir>0?0:Math.PI;
+    }else{
+      if(c.p>150)c.p=-170; if(c.p<-170)c.p=150;
+      c.m.position.set(c.p,0,c.lane);
+      c.m.rotation.y=c.dir>0?Math.PI/2:-Math.PI/2;
+    }
+    if(hitT<=0&&c.m.position.distanceTo(p)<2.5){
+      hitT=2.2;speed=-5;camShake=1;
+      const loss=Math.min(save.money,10);save.money-=loss;store();
+      playCrashFX();say('خبطت عربية! خسرت '+loss+' ج');
+    }
+  }
+  if(level()>1&&state==='drop'&&flat<-22&&Math.random()<dt*.025){flat=6;say('الكاوتش نام! السرعة قلت شوية')}
+  if(state!=='offer'){
+    time-=dt;$('t').textContent=Math.ceil(time)+' ث';
+    $('t').style.cssText=time<8?'color:#f87171;font-size:20px;font-weight:800':'';
+    if(time<=0){streak=0;const fine=Math.min(save.money,15);save.money-=fine;store();say('اتأخرت! غرامة '+fine+' ج');newOrder();}
+    else if(Math.hypot(p.x-ring.position.x,p.z-ring.position.z)<7.5)arrive();
+  }
+  $('hud-info').innerHTML='<span id="logo">أوامرك 🛵</span> <span id="area-badge">📍 '+getAreaName(p.x,p.z)+'</span><br>💰 '+save.money+' ج &nbsp;|&nbsp; ⭐ مستوى '+level()+' ('+save.xp%100+'/100)'+(msgT>0?'<div id="msg-toast">'+msg+'</div>':'');
+
+  const sx=(Math.random()-.5)*camShake*.5,sy=(Math.random()-.5)*camShake*.35;
+  cam.position.set(p.x-Math.sin(ang)*9.5+sx,6.1+sy,p.z-Math.cos(ang)*9.5);
+  cam.lookAt(p.x+Math.sin(ang)*6,1.6,p.z+Math.cos(ang)*6);
+
+  drawMiniMap(p,ang);
+  if(bigOpen)drawBigMap();
+  ren.render(scene,cam);requestAnimationFrame(loop);
+}
+newOrder();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
