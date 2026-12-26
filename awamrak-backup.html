@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>أوامرك دليفري</title>
+<meta name="claude:search" content="لعبة دليفري ثلاثية الأبعاد بمنظور من الخلف. اللاعب يسوق موتوسيكل، يستلم الأوردر من المحل ويوصله للعميل قبل انتهاء الوقت، ويكسب فلوس وتيبس وخبرة.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+HANDOFF (for the next AI or developer): continue this file, do not restart it.
+Goal: Egyptian food-delivery game set in 6th of October (Giza). Own brand "أوامرك" (never copy Talabat's name/logo/colors).
+Owner wants: 3D low-poly, third person, works on phones and PCs, simple graphics.
+Done: three.js r128 single file; scooter driving (arrows/WASD + touch); 4 areas (الخمايل، هايبر، الحصري، غرب سوميد);
+phone order -> pickup -> deliver with timer; money, tip, XP, levels; traffic cars from level 1; flat tire from level 2; save in localStorage.
+v2: minimap under phone; window textures; Hosary mosque and Khamayel compound (approximate); Verna/Lanos/Sunny-style cars; boxer-style motorbikes; tighter timer; streak bonus.
+Next ideas: owner has more to add; sound, real street layout, shop opening hours, scooter upgrades, richer scenery.
+The owner speaks Egyptian Arabic.
+-->
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd3e8;font-family:system-ui,Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0}
+.box{position:fixed;background:#111c;color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;z-index:2}
+#hud{top:calc(8px + env(safe-area-inset-top,0px));right:8px}
+#logo{display:inline-block;background:#0f766e;border-radius:8px;padding:2px 8px;font-weight:800}
+#phone{top:calc(8px + env(safe-area-inset-top,0px));left:8px;width:min(220px,48vw);border:2px solid #14b8a6}
+button{font:inherit;border:0;border-radius:10px;background:#14b8a6;color:#062b27;font-weight:700;padding:8px 14px}
+.pad{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;direction:ltr;z-index:2}
+.pad button{width:66px;height:66px;font-size:26px;background:#fffc;touch-action:none}
+#left{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:8px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;z-index:2;direction:ltr}
+#left #phone{position:static;direction:rtl}
+#map{position:static;background:#111b;border-radius:10px;width:90px;height:90px}
+#hud{max-width:40vw}
+</style>
+</head>
+<body>
+<div id="hud" class="box"></div>
+<div id="left"><div id="phone" class="box"></div><canvas id="map" width="110" height="110"></canvas></div>
+<div class="pad" style="left:10px"><button data-k="l">◀</button><button data-k="r">▶</button></div>
+<div class="pad" style="right:10px"><button data-k="d">▼</button><button data-k="u">▲</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), rnd=a=>a[Math.random()*a.length|0];
+let save={money:0,xp:0};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem('awamrak')||'{}'))}catch(e){}
+const level=()=>1+(save.xp/100|0);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd3e8);scene.fog=new THREE.Fog(0x9fd3e8,60,190);
+const cam=new THREE.PerspectiveCamera(65,1,.1,300);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(ren.domElement);
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+scene.add(new THREE.HemisphereLight(0xffffff,0x887755,1));
+function box(w,h,d,c,x,y,z,p=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m}
+box(240,1,240,0xd8c29a,0,-.55,0);
+const roads=[-80,-40,0,40,80];
+roads.forEach(v=>{box(10,.1,170,0x444444,v,0,0);box(170,.11,10,0x444444,0,0,v)});
+const solids=[];
+for(let x=-60;x<=60;x+=40)for(let z=-60;z<=60;z+=40){
+  const special=(x===20&&z===20)||(x===-60&&z===-60)||(x===-20&&z===-60);
+  for(const [dx,dz] of [[-7,-7],[7,-7],[-7,7],[7,7]]){if(!special)block(x+dx,z+dz);solids.push([x+dx,z+dz])}
+}
+function facade(base){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
+ for(let i=0;i<600;i++){g.fillStyle='rgba(90,60,30,.08)';g.fillRect(Math.random()*128,Math.random()*128,3,3)}
+ for(let y=12;y<128;y+=42)for(let x=10;x<128;x+=40){g.fillStyle='#3b4a5a';g.fillRect(x,y,20,22);g.fillStyle='#8a5a34';g.fillRect(x+9,y,2,22);g.fillStyle='#6b6b6b';g.fillRect(x-4,y+22,28,5);if(Math.random()<.25){g.fillStyle='#eee';g.fillRect(x+14,y+28,14,8)}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function block(x,z){if(!block.t)block.t=['#e8d3b0','#cfa57c','#f1e3c6','#c98f72'].map(facade);
+ const floors=2+(Math.random()*3|0),h=floors*4,t=rnd(block.t).clone();t.needsUpdate=true;t.repeat.set(2,floors*.8);
+ const side=new THREE.MeshLambertMaterial({map:t}),top=new THREE.MeshLambertMaterial({color:0x9c8a72});
+ const m=new THREE.Mesh(new THREE.BoxGeometry(11,h,11),[side,side,top,top,side,side]);m.position.set(x,h/2,z);scene.add(m);
+ box(2,1.4,2,0x555555,x+2,h+.7,z-2);box(1,.2,1,0xeeeeee,x-3,h+.8,z+3)}
+function cyl(r,h,c,x,y,z,p=scene,n=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,n),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m}
+function dome(r,x,y,z){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:0xd9c7a0}));m.position.set(x,y,z);scene.add(m)}
+box(24,.3,24,0xbfb6a4,20,.1,20);box(18,8,18,0xeadbb8,20,4,20);dome(6,20,8,20);
+for(const a of [-6.5,6.5])for(const b of [-6.5,6.5])dome(2,20+a,8,20+b);
+for(let i=-6;i<=6;i+=3)for(const s of [-9.1,9.1]){box(1.4,4,.2,0x4a3b2a,20+i,3,20+s);box(.2,4,1.4,0x4a3b2a,20+s,3,20+i)}
+for(const a of [-10,10]){cyl(1,24,0xeadbb8,20+a,12,10);cyl(1.6,.6,0xb89b6a,20+a,17,10);cyl(1.4,.6,0xb89b6a,20+a,22,10);dome(1.1,20+a,24,10);cyl(.12,2,0xd4af37,20+a,26,10)}
+box(24,.2,24,0x5f9e4a,-60,.1,-60);
+for(const s of [-12,12]){box(.6,2.4,24,0xe9dcc3,-60+s,1.2,-60);box(s<0?24:8,2.4,.6,0xe9dcc3,s<0?-60:-68,1.2,-60+s)}box(8,2.4,.6,0xe9dcc3,-52,1.2,-48);box(8,1,1,0x8a4b32,-60,4,-48);
+for(const a of [-6,6])for(const b of [-6,6]){box(7,5,7,0xf3e7d3,-60+a,2.5,-60+b);box(8,.8,8,0xa6503a,-60+a,5.4,-60+b);cyl(.3,3,0x7a5230,-60+a*.2,1.5,-60+b);cyl(1.6,.4,0x2f7d32,-60+a*.2,3.2,-60+b,scene,7)}
+function sign(text,x,z){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#0f766e';g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 30px Tahoma';g.textAlign='center';g.direction='rtl';g.fillText(text,128,43);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(8,2,1);s.position.set(x,8,z);scene.add(s)}
+[['الخمايل',-40,-40],['هايبر',40,-40],['الحصري',0,0],['غرب سوميد',-40,40]].forEach(a=>sign(a[0],a[1],a[2]));
+const shops=[{n:'كشري الحصري',x:5,z:20},{n:'بيتزا الخمايل',x:-35,z:-60},{n:'كريب هايبر',x:45,z:-20},{n:'شاورما سوميد',x:-45,z:60}];
+shops.forEach(s=>{const d=s.x%40>0?1:-1,x=s.x+d*3,f=x-d*1.7;box(3,4,6,0xf1e3c6,x,2,s.z);box(.2,2.6,4.6,0x223344,x-d*1.55,1.4,s.z);for(let i=0;i<6;i++)box(1.4,.2,1,i%2?0xffffff:0xdc2626,f,3.1,s.z-2.5+i);box(.3,1,6.2,0x0f766e,x-d*1.5,3.8,s.z);box(.8,.8,.8,0xfacc15,f,.4,s.z+2.6);sign(s.n,s.x,s.z)});
+box(24,.3,24,0xbfb6a4,-20,.1,-60);box(14,7,12,0xf4f1e8,-20,3.5,-60);dome(4.5,-20,7,-60);cyl(.9,18,0xf4f1e8,-29,9,-55);cyl(1.4,.5,0x1e3a8a,-29,14,-55);dome(1,-29,18,-55);box(14.2,.8,12.2,0x1e3a8a,-20,6.4,-60);for(let i=-4;i<=4;i+=4)box(1.6,3.6,.2,0x3b2f22,-20+i,2.2,-53.9);sign('مسجد الشرطة',-20,-53);
+sign('جامع الحصري',20,31);sign('كمبوند الخمايل',-60,-47);
+for(const r of roads)for(let v=-70;v<=70;v+=20){for(const s of [-5.6,5.6])box(.8,.25,12,0xd6d3cc,r+s,.12,v);box(.25,.05,4,0xffffff,r,.08,v);box(4,.05,.25,0xffffff,v,.09,r);
+ cyl(.22,4,0x8b6b43,r+5.8,2,v+4,scene,6);for(let a=0;a<3;a++)box(3.4,.12,.6,0x2f7d32,r+5.8,4.1,v+4).rotation.y=a*Math.PI/3}
+const homes=[[-80,-20],[-20,-80],[20,-40],[80,20],[60,80],[-60,0],[20,40],[-20,80],[80,-60]];
+function wheel(p,r,x,z){cyl(r,.3,0x111111,x,r,z,p).rotation.z=Math.PI/2;cyl(r*.45,.32,0xbbbbbb,x,r,z,p).rotation.z=Math.PI/2}
+function moto(color,delivery){const g=new THREE.Group();wheel(g,.5,0,1.1);wheel(g,.5,0,-1);box(.45,.4,1.4,0x333333,0,.7,0,g);box(.6,.45,.7,color,0,1.15,.35,g);box(.5,.2,1.2,0x151515,0,1.1,-.5,g);box(.15,1,.15,0xcccccc,0,.95,1,g).rotation.x=-.4;box(1.1,.1,.1,0x111111,0,1.55,.8,g);box(.35,.3,.2,0xfff3b0,0,1.35,1.05,g);box(.18,.18,1.1,0xaaaaaa,.35,.55,-.7,g);
+ box(.6,1,.4,0x1f2937,0,1.8,-.1,g);box(.5,.5,.5,0xc68a5e,0,2.55,0,g);box(.55,.25,.55,delivery?0xfacc15:0x222222,0,2.85,0,g);if(delivery)box(1,.9,.8,0x14b8a6,0,1.65,-1.05,g);return g}
+function car(color,len,cab){const g=new THREE.Group();box(2,.7,len,color,0,.8,0,g);box(1.8,.7,cab,color,0,1.75,-.2,g);box(1.85,.45,cab-.4,0x223344,0,1.72,-.2,g);box(1.7,.45,cab+.05,0x223344,0,1.72,-.2,g);
+ for(const z of [len/2-.7,-len/2+.7])for(const x of [-.95,.95])wheel(g,.45,x,z);for(const x of [-.65,.65]){box(.4,.22,.1,0xfff3b0,x,.95,len/2,g);box(.4,.22,.1,0xdc2626,x,.95,-len/2,g)}return g}
+const bike=moto(0xb91c1c,true);scene.add(bike);
+const ring=new THREE.Mesh(new THREE.CylinderGeometry(3,3,14,20,1,true),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.4,side:THREE.DoubleSide}));ring.visible=false;scene.add(ring);
+const cars=[];
+const models=[()=>car(0xc0c4c8,4.2,2.2),()=>car(0x7f1d1d,3.8,2),()=>car(0xf5f5f5,4.5,2.4),()=>moto(0x111111),()=>moto(0x1d4ed8)];
+for(let i=0;i<14;i++){const m=models[i%5]();scene.add(m);const vert=i%2,lane=roads[i%5]+2.5;cars.push({m,vert,lane,p:Math.random()*160-80,v:8+Math.random()*7})}
+let streak=0,state='offer',order,time=0,msg='',msgT=0,speed=0,ang=0,flat=0,hitT=0;
+bike.position.set(0,0,12);
+const say=t=>{msg=t;msgT=3};
+function newOrder(){const s=rnd(shops),h=rnd(homes),d=Math.abs(s.x-h[0])+Math.abs(s.z-h[1]);order={s,h,pay:20+(d/5|0)+level()*3,limit:Math.round(d/15+8-Math.min(level(),6)*.6)};state='offer';ring.visible=false;phone()}
+function phone(){const p=$('phone');
+ if(state==='offer'){p.innerHTML='📱 أوردر جديد<br><b>'+order.s.n+'</b><br>الأجرة: '+order.pay+' ج<br><button id="ok">اقبل</button> <button id="no">ارفض</button>';$('ok').onclick=()=>{state='pick';time=Math.round((Math.abs(order.s.x-bike.position.x)+Math.abs(order.s.z-bike.position.z))/15+9);ring.visible=true;ring.position.set(order.s.x,7,order.s.z);phone()};$('no').onclick=newOrder}
+ else p.innerHTML=(state==='pick'?'🍔 استلم من <b>'+order.s.n+'</b>':'🏠 وصّل للعميل (العمود الأصفر)')+'<br>⏱ <span id="t"></span>'}
+function arrive(){
+ if(state==='pick'){state='drop';time=order.limit;ring.position.set(order.h[0],7,order.h[1]);say('استلمت الأوردر، اتحرك!');phone()}
+ else{const tip=Math.round(order.pay*.5*time/order.limit);streak++;save.money+=order.pay+tip+(streak-1)*5;save.xp+=35;store();say('وصلت! '+order.pay+' ج + تيبس '+tip+' ج + سلسلة '+(streak-1)*5+' ج');newOrder()}}
+function store(){try{localStorage.setItem('awamrak',JSON.stringify(save))}catch(e){}}
+const key={},names={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+addEventListener('keydown',e=>{if(names[e.code]){key[names[e.code]]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{key[names[e.code]]=0});
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>key[b.dataset.k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>key[b.dataset.k]=0});
+const map=$('map').getContext('2d');
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ const max=flat>0?7:22;flat-=dt;hitT-=dt;msgT-=dt;
+ speed+=((key.u?max:key.d?-7:0)-speed)*dt*(key.u||key.d?1.5:2.5);
+ ang+=((key.l?1:0)-(key.r?1:0))*dt*2.2*Math.max(-1,Math.min(1,speed/6));
+ const p=bike.position,nx=Math.max(-84,Math.min(84,p.x+Math.sin(ang)*speed*dt)),nz=Math.max(-84,Math.min(84,p.z+Math.cos(ang)*speed*dt));
+ if(solids.some(s=>Math.abs(nx-s[0])<6.2&&Math.abs(nz-s[1])<6.2))speed*=-.3;else{p.x=nx;p.z=nz}
+ bike.rotation.y=ang;
+ for(const c of cars){c.p+=c.v*dt;if(c.p>84)c.p=-84;c.m.position.set(c.vert?c.lane:c.p,0,c.vert?c.p:c.lane);c.m.rotation.y=c.vert?0:Math.PI/2;
+  if(hitT<=0&&c.m.position.distanceTo(p)<2.4){hitT=2;speed=-5;const loss=Math.min(save.money,10);save.money-=loss;store();say('خبطت عربية! خسرت '+loss+' ج')}}
+ if(level()>1&&state==='drop'&&flat<-20&&Math.random()<dt*.03){flat=6;say('الكاوتش نام! السرعة قلت شوية')}
+ if(state!=='offer'){time-=dt;$('t').textContent=Math.ceil(time)+' ث';$('t').style.cssText=time<8?'color:#f87171;font-size:22px;font-weight:800':'';
+  if(time<=0){streak=0;const fine=Math.min(save.money,15);save.money-=fine;store();say('اتأخرت! غرامة '+fine+' ج');newOrder()}
+  else if(Math.hypot(p.x-ring.position.x,p.z-ring.position.z)<5)arrive()}
+ $('hud').innerHTML='<span id="logo">أوامرك 🛵</span><br>💰 '+save.money+' ج<br>⭐ مستوى '+level()+' ('+save.xp%100+'/100)'+(msgT>0?'<br><b>'+msg+'</b>':'');
+ cam.position.set(p.x-Math.sin(ang)*9,6,p.z-Math.cos(ang)*9);cam.lookAt(p.x+Math.sin(ang)*5,1.5,p.z+Math.cos(ang)*5);
+ map.clearRect(0,0,110,110);map.fillStyle='#666';const q=v=>55-v*.6;
+ roads.forEach(v=>{map.fillRect(q(v)-1,4,2,102);map.fillRect(4,q(v)-1,102,2)});
+ const dot=(x,z,c)=>{map.fillStyle=c;map.beginPath();map.arc(q(x),q(z),4,0,7);map.fill()};
+ if(ring.visible)dot(ring.position.x,ring.position.z,'#facc15');dot(p.x,p.z,'#14b8a6');
+ ren.render(scene,cam);requestAnimationFrame(loop)}
+newOrder();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
