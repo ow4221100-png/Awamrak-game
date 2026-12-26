@@ -1,0 +1,2011 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>أوامرك طلبات - لعبة التوصيل في 6 أكتوبر</title>
+<meta name="description" content="العب لعبة أوامرك طلبات التفاعلية في مدينة 6 أكتوبر الحقيقية مباشرة من المتصفح واستمتع بتحديات التوصيل صبح ومغرب وليل.">
+<meta property="og:title" content="أوامرك طلبات - لعبة التوصيل">
+<meta property="og:description" content="العب لعبة أوامرك طلبات مباشرة من المتصفح في 6 أكتوبر.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+HANDOFF (v11): Outdoor street acoustic processing for crash voices (Web Audio EQ + building slapback reverb + stereo pan + tire screech + subtle street ambience) + Expanded map into Sheikh Zayed (Zed Park with rotating Ferris Wheel, Arkan Plaza, Americana Plaza, Beverly Hills, Mall of Arabia) + Lush tree perimeter around entire city edge. 3D 6th of October City food-delivery game (أوامرك طلبات) — Fixed minimap & big-map heading arrow (ang+Math.PI) + GTA-style 512x512 PBR building facades (diffuse + bump + emissiveMap), 3D balconies, cornices, rooftop tanks/dishes/penthouse, ground-floor shops & awnings.
+Upgrades in v8:
+- Spacious city grid (ROADS_X=[-200,-120,-40,40,120,200], ROADS_Z=[-140,-60,40,120,200]) so EVERY landmark & compound sits in its own dedicated block with zero overlap.
+- Full realistic detail for ALL compounds & landmarks (Hosary Mosque, Diamond Mall, Family Mall + strip, 6th of October Club with pitch/goals/floodlights/gate/clubhouse, Dolphin Mall + شارع الأكيلة, West Somed gated villa neighborhoods, Police Mosque with courtyard/arches, Al-Khamayel gated compound with central fountain park, Hyper One with full glass front/canopy/parking).
+- 4-mode Time of Day system: Morning (صبح), Sunset (مغرب), Night (ليل), and Auto (تلقائي — smoothly advances with your actual playtime in the game). Accessible via HUD button, 'L' key, and Settings screen.
+- Keeps v7 features: 1st/3rd person camera ('C'), yellow/black rideable curbs, multi-lane roads, streetlights, animated pedestrians & stray dogs, top navigation banner, circular speedometer, dual-tone horn ('H').
+-->
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f172a;font-family:system-ui,Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+body > canvas{position:fixed;inset:0}
+.box{position:fixed;background:rgba(15,23,42,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border-radius:14px;padding:8px 12px;font-size:13px;z-index:2;border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.32)}
+#hud{top:calc(8px + env(safe-area-inset-top,0px));right:8px;max-width:48vw;line-height:1.45;display:none}
+#logo{display:inline-block;background:linear-gradient(135deg,#0f766e,#14b8a6);border-radius:8px;padding:2px 9px;font-weight:800;margin-bottom:2px}
+#area-badge{display:inline-block;background:rgba(250,204,21,.2);color:#fde047;border:1px solid rgba(250,204,21,.35);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;margin-top:2px}
+#controls-bar{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.mini-btn{font:inherit;font-size:11px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;padding:4px 8px;cursor:pointer;transition:background .15s}
+.mini-btn.active{background:#facc15;color:#0f172a}
+.mini-btn.teal{background:#14b8a6;color:#042f2e}
+
+#nav-banner{
+  position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+  width:min(360px,50vw);background:rgba(15,23,42,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1.5px solid rgba(255,255,255,.18);border-radius:16px;padding:8px 14px;color:#fff;z-index:3;
+  display:none;flex-direction:column;gap:5px;box-shadow:0 8px 24px rgba(0,0,0,.4)
+}
+#nav-banner-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:14px}
+#nav-banner-dist{color:#facc15;font-size:13px;white-space:nowrap}
+#nav-prog-bg{height:6px;width:100%;background:rgba(255,255,255,.16);border-radius:999px;overflow:hidden}
+#nav-prog-fill{height:100%;width:15%;background:linear-gradient(90deg,#f59e0b,#facc15);border-radius:999px;transition:width .18s}
+
+#left{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:8px;display:none;flex-direction:column;align-items:flex-start;gap:8px;z-index:2;direction:ltr}
+#left #phone{position:static;direction:rtl;width:min(210px,44vw);border:2px solid #14b8a6}
+#map-wrap{position:relative;width:142px;height:142px;border-radius:16px;overflow:hidden;border:2px solid rgba(250,204,21,.8);background:#0f172a;box-shadow:0 8px 20px rgba(0,0,0,.42);cursor:pointer}
+#map{position:static;width:142px;height:142px;display:block}
+#nav-pill{position:absolute;top:0;left:0;right:0;background:#15803d;padding:3px 6px;color:#fff;font-size:11px;font-weight:800;text-align:center;direction:rtl;pointer-events:none;border-bottom:1.5px solid rgba(255,255,255,.45)}
+#map-foot{position:absolute;bottom:0;left:0;right:0;background:rgba(15,23,42,.92);padding:3px 5px;color:#fde047;font-size:10px;font-weight:700;text-align:center;direction:rtl;pointer-events:none}
+
+#speedo-wrap{
+  position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:14px;
+  width:116px;height:116px;display:none;align-items:center;justify-content:center;
+  z-index:2;pointer-events:none
+}
+#speedo-canvas{position:static;width:116px;height:116px;display:block}
+
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at center,rgba(15,23,42,.36),rgba(2,6,23,.76));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.card{width:min(420px,93vw);background:rgba(15,23,42,.93);border:1.5px solid rgba(94,234,212,.45);border-radius:24px;padding:22px 20px;color:#fff;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.55);max-height:90vh;overflow-y:auto}
+.brand-badge{display:inline-block;background:linear-gradient(135deg,#0f766e,#14b8a6);padding:6px 18px;border-radius:999px;font-weight:900;font-size:20px;margin-bottom:8px;box-shadow:0 6px 16px rgba(20,184,166,.35)}
+.menu-sub{color:#cbd5e1;font-size:13px;margin:4px 0 16px;line-height:1.6}
+.menu-btn{display:block;width:100%;font:inherit;font-size:16px;font-weight:800;border:0;border-radius:14px;padding:12px 16px;margin-top:10px;cursor:pointer;transition:transform .1s,opacity .15s}
+.menu-btn:active{transform:scale(.97)}
+.menu-btn.primary{background:linear-gradient(135deg,#14b8a6,#0d9488);color:#042f2e;box-shadow:0 6px 18px rgba(20,184,166,.35)}
+.menu-btn.secondary{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.18)}
+
+.setting-group{text-align:right;margin:10px 0;padding:11px;background:rgba(255,255,255,.05);border-radius:14px;border:1px solid rgba(255,255,255,.08)}
+.setting-title{font-weight:800;color:#5eead4;font-size:14px;margin-bottom:8px}
+.seg-row{display:flex;gap:5px;flex-wrap:wrap}
+.seg-btn{flex:1;min-width:62px;font:inherit;font-size:12px;font-weight:700;padding:8px 5px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#e2e8f0;cursor:pointer}
+.seg-btn.active{background:#facc15;color:#0f172a;border-color:#fde047}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:13px;color:#e2e8f0}
+.switch{position:relative;display:inline-block;width:46px;height:26px}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:#475569;border-radius:26px;transition:.2s}
+.slider:before{content:"";position:absolute;height:20px;width:20px;right:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + .slider{background:#14b8a6}
+.switch input:checked + .slider:before{transform:translateX(-20px)}
+input[type=range]{width:100%;accent-color:#14b8a6;margin-top:6px}
+#settings-screen{display:none}
+
+#map-modal{position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px}
+#map-modal.open{display:flex}
+#big-map{width:min(90vw,460px);height:min(90vw,460px);border-radius:18px;border:2px solid #14b8a6;background:#0f172a;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+button.act{font:inherit;border:0;border-radius:10px;background:#14b8a6;color:#062b27;font-weight:700;padding:7px 14px;cursor:pointer;margin-top:6px}
+button.act.sec{background:rgba(255,255,255,.2);color:#fff}
+.pad{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;gap:10px;direction:ltr;z-index:2;align-items:center}
+.pad button{width:60px;height:60px;font-size:22px;border:0;border-radius:50%;background:rgba(255,255,255,.84);color:#0f172a;font-weight:800;touch-action:none;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.pad button.horn{width:50px;height:50px;font-size:19px;background:#facc15;color:#1f2937}
+#bubble{position:fixed;top:24%;left:50%;transform:translate(-50%,0) scale(.85);background:#fff;color:#111;border:3px solid #dc2626;border-radius:20px;padding:10px 18px;font-size:clamp(18px,4.5vw,26px);font-weight:900;z-index:5;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;box-shadow:0 10px 26px rgba(0,0,0,.35);text-align:center;white-space:nowrap}
+#bubble.show{opacity:1;transform:translate(-50%,-10px) scale(1)}
+#bubble::after{content:'';position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);border:10px solid transparent;border-top-color:#dc2626;border-bottom:0}
+#msg-toast{margin-top:4px;color:#fde047;font-weight:700;font-size:12px}
+#nav-hint{color:#93c5fd;font-size:11px;font-weight:700;margin-top:2px}
+.keys-tip{font-size:11px;color:#94a3b8;margin-top:10px;line-height:1.5}
+
+.mini-btn.garage{background:#f59e0b;color:#0f172a}
+.menu-btn.garage-btn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;box-shadow:0 6px 18px rgba(245,158,11,.32)}
+#garage-screen{display:none}
+.swatch-row{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:34px;height:34px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);cursor:pointer;transition:transform .12s,border-color .12s}
+.swatch.active{transform:scale(1.14);border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,.45)}
+.garage-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin-bottom:6px;font-size:12.5px}
+.garage-item.selected{border-color:#14b8a6;background:rgba(20,184,166,.15)}
+.g-tag{font-size:10.5px;color:#fde047;font-weight:700}
+.g-btn{font:inherit;font-size:11.5px;font-weight:800;border:0;border-radius:8px;padding:5px 10px;cursor:pointer;background:#14b8a6;color:#042f2e}
+.g-btn.gold{background:#f59e0b;color:#0f172a}
+.g-btn.done{background:rgba(255,255,255,.14);color:#cbd5e1;cursor:default}
+.wallet-pill{background:rgba(250,204,21,.16);color:#fde047;border:1px solid rgba(250,204,21,.4);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+
+</style>
+</head>
+<body>
+
+<!-- واجهة البداية -->
+<div id="menu-screen" class="overlay">
+  <div class="card">
+    <div class="brand-badge">أوامرك طلبات 🛵</div>
+    <h2 style="margin:6px 0 4px;font-size:22px">6 أكتوبر والشيخ زايد — صبح ومغرب وليل</h2>
+    <p class="menu-sub">6 أكتوبر (الحصري • دايموند • فاميلي • دولفين • هايبر وان • نادي أكتوبر • الخمايل • غرب سوميد • مسجد الشرطة) + الشيخ زايد (زيد بارك • أركان بلازا • أمريكانا بلازا • مول العرب • بيفرلي هيلز)</p>
+    <button class="menu-btn primary" id="btn-play">▶ ابدأ اللعب</button>
+    <button class="menu-btn garage-btn" id="btn-open-garage">🔧 الجراج (تعديل الموتوسيكل، الشكمان، الألوان)</button>
+    <button class="menu-btn secondary" id="btn-open-settings">⚙ الإعدادات (الوقت، الجرافيكس، الصوت)</button>
+    <div class="keys-tip">WASD / الأسهم: قيادة &nbsp;|&nbsp; H: كلاكس &nbsp;|&nbsp; C: الكاميرا (1st/3rd) &nbsp;|&nbsp; L: الوقت (صبح/مغرب/ليل/تلقائي)</div>
+  </div>
+</div>
+
+
+<!-- شاشة الجراج -->
+<div id="garage-screen" class="overlay">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="margin:0;font-size:20px">🔧 جراج أوامرك</h2>
+      <span class="wallet-pill" id="garage-money">💰 0 ج</span>
+    </div>
+    <div id="garage-feedback" style="font-size:12px;color:#5eead4;min-height:18px;margin-bottom:6px"></div>
+
+    <div class="setting-group">
+      <div class="setting-title"><span>🏍 اختيار / شراء الموتوسيكل</span></div>
+      <div id="garage-bikes"></div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-title"><span>🎨 لون الموتوسيكل</span></div>
+      <div class="swatch-row" id="garage-colors"></div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-title"><span>💨 الشكمان (Exhaust)</span></div>
+      <div id="garage-exhausts"></div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-title"><span>✨ إكسسوارات وتعديلات</span></div>
+      <div class="toggle-row"><span>إضاءة LED سفلية (Underglow)</span><label class="switch"><input type="checkbox" id="mod-led"><span class="slider"></span></label></div>
+      <div class="toggle-row"><span>زجاج أمامي رياضي (Windshield)</span><label class="switch"><input type="checkbox" id="mod-visor"><span class="slider"></span></label></div>
+      <div class="toggle-row"><span>صندوق توصيل أوامرك (+أجرة)</span><label class="switch"><input type="checkbox" id="mod-box"><span class="slider"></span></label></div>
+      <div class="toggle-row"><span>جنوط ذهبية رياضية</span><label class="switch"><input type="checkbox" id="mod-rims"><span class="slider"></span></label></div>
+    </div>
+
+    <button class="menu-btn primary" id="btn-close-garage">تم — رجوع</button>
+  </div>
+</div>
+
+<!-- شاشة الإعدادات -->
+<div id="settings-screen" class="overlay">
+  <div class="card">
+    <h2 style="margin:0 0 6px;font-size:20px">⚙ إعدادات اللعبة</h2>
+    <div class="setting-group">
+      <div class="setting-title">☀ الوقت في المدينة</div>
+      <div class="seg-row" id="time-group">
+        <button class="seg-btn" data-t="day">☀ صبح</button>
+        <button class="seg-btn" data-t="sunset">🌅 مغرب</button>
+        <button class="seg-btn" data-t="night">🌙 ليل</button>
+        <button class="seg-btn" data-t="auto">🔄 تلقائي</button>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:6px">في وضع <b>تلقائي</b>، الوقت بيتغير لوحده من الصبح للمغرب لليل مع طول ما أنت فاتح اللعبة وبتلعب.</div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-title">🎨 جودة الجرافيكس</div>
+      <div class="seg-row" id="qual-group">
+        <button class="seg-btn" data-q="0">Low</button>
+        <button class="seg-btn active" data-q="1">Medium</button>
+        <button class="seg-btn" data-q="2">High</button>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-title">📷 الكاميرا</div>
+      <div class="toggle-row">
+        <span>منظور الشخص الأول (First Person)</span>
+        <label class="switch"><input type="checkbox" id="chk-fpv"><span class="slider"></span></label>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-title">🔊 إعدادات الصوت</div>
+      <label style="display:flex;justify-content:space-between;font-size:13px;color:#cbd5e1">
+        <span>مستوى الصوت العام</span><span id="vol-label">80%</span>
+      </label>
+      <input type="range" id="vol-slider" min="0" max="100" value="80">
+      <div class="toggle-row" style="margin-top:6px">
+        <span>المؤثرات والكلاكس والخبطات</span>
+        <label class="switch"><input type="checkbox" id="chk-sfx" checked><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>صوت موتور الموتوسيكل</span>
+        <label class="switch"><input type="checkbox" id="chk-engine" checked><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>إيقاع مهرجان شعبي</span>
+        <label class="switch"><input type="checkbox" id="chk-music"><span class="slider"></span></label>
+      </div>
+      <button class="mini-btn teal" id="btn-test-horn" style="width:100%;margin-top:8px;padding:7px">📣 تجربة صوت الكلاكس الجديد</button>
+    </div>
+    <button class="menu-btn primary" id="btn-close-settings">تم — رجوع</button>
+  </div>
+</div>
+
+<!-- شريط التوجيه العلوي -->
+<div id="nav-banner">
+  <div id="nav-banner-top">
+    <span id="nav-banner-title">اختر أوردر من الهاتف</span>
+    <span id="nav-banner-dist">—</span>
+  </div>
+  <div id="nav-prog-bg"><div id="nav-prog-fill"></div></div>
+</div>
+
+<!-- واجهة اللعب -->
+<div id="hud" class="box">
+  <div id="hud-info"></div>
+  <div id="controls-bar">
+    <button class="mini-btn garage" id="btn-hud-garage">🔧 الجراج (G)</button>
+    <button class="mini-btn" id="btn-cam">📷 3rd (C)</button>
+    <button class="mini-btn active" id="btn-time">🔄 تلقائي (L)</button>
+    <button class="mini-btn" id="btn-hud-settings">⚙ الإعدادات</button>
+    <button class="mini-btn" id="btn-music">🎵 مهرجان: مقفول</button>
+  </div>
+</div>
+
+<div id="left">
+  <div id="phone" class="box"></div>
+  <div id="map-wrap" title="اضغط لتكبير خريطة 6 أكتوبر">
+    <canvas id="map" width="220" height="220"></canvas>
+    <div id="nav-pill">↑ على طول</div>
+    <div id="map-foot">مدينة 6 أكتوبر</div>
+  </div>
+</div>
+
+<div id="speedo-wrap">
+  <canvas id="speedo-canvas" width="232" height="232"></canvas>
+</div>
+
+<div id="map-modal">
+  <canvas id="big-map" width="520" height="520"></canvas>
+  <div style="color:#cbd5e1;font-size:13px;font-weight:700;text-align:center">خريطة مدينة 6 أكتوبر — اضغط إغلاق للرجوع</div>
+  <button class="act" id="close-map">إغلاق الخريطة</button>
+</div>
+<div id="bubble">حاسب يا أسطى!</div>
+<div class="pad" id="pad-l" style="left:10px"><button data-k="l">◀</button><button data-k="r">▶</button></div>
+<div class="pad" id="pad-r" style="right:136px"><button class="horn" id="btn-horn" title="كلاكس (H)">📣</button><button data-k="d">▼</button><button data-k="u">▲</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), rnd=a=>a[Math.random()*a.length|0];
+
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    const rad=Math.min(r||0,w/2,h/2);
+    this.beginPath();
+    this.moveTo(x+rad,y);this.arcTo(x+w,y,x+w,y+h,rad);this.arcTo(x+w,y+h,x,y+h,rad);
+    this.arcTo(x,y+h,x,y,rad);this.arcTo(x,y,x+w,y,rad);this.closePath();
+  };
+}
+const BIKE_MODELS=[
+  {id:'moto150',name:'أوامرك 150cc',price:0,maxSpeed:29,accel:1.6,bonusPay:0,scale:1.0,bodyCol:0xb91c1c},
+  {id:'street250',name:'ستريت 250cc',price:180,maxSpeed:36,accel:2.1,bonusPay:8,scale:1.06,bodyCol:0x0284c7},
+  {id:'turbo600',name:'تيربو 600cc خارقة',price:420,maxSpeed:45,accel:2.7,bonusPay:18,scale:1.12,bodyCol:0xd97706}
+];
+const BIKE_COLORS=[
+  {hex:'#b91c1c',num:0xb91c1c},{hex:'#0284c7',num:0x0284c7},{hex:'#16a34a',num:0x16a34a},
+  {hex:'#facc15',num:0xfacc15},{hex:'#7c3aed',num:0x7c3aed},{hex:'#f8fafc',num:0xf8fafc},{hex:'#111827',num:0x111827}
+];
+const EXHAUST_TYPES=[
+  {id:'stock',name:'شكمان وكالة',price:0,pitchMul:1.0,flame:false},
+  {id:'twin',name:'شكمان مزدوج رياضي',price:110,pitchMul:1.22,flame:true},
+  {id:'titanium',name:'أكرابوفيتش تيتانيوم',price:240,pitchMul:1.45,flame:true}
+];
+let garage={ownedBikes:['moto150'],bikeId:'moto150',colorNum:0xb91c1c,ownedExhausts:['stock'],exhaustId:'stock',led:false,visor:false,bigBox:true,goldRims:false};
+try{garage=Object.assign(garage,JSON.parse(localStorage.getItem('awamrak_garage')||'{}'));}catch(e){}
+function saveGarage(){try{localStorage.setItem('awamrak_garage',JSON.stringify(garage));}catch(e){}}
+function currentBikeSpec(){return BIKE_MODELS.find(b=>b.id===garage.bikeId)||BIKE_MODELS[0];}
+function currentExhaustSpec(){return EXHAUST_TYPES.find(e=>e.id===garage.exhaustId)||EXHAUST_TYPES[0];}
+
+
+const CRASH_VOICES = [
+  {text: 'يا ابن الحرام!', src: 'data:audio/ogg;base64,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'},
+  {text: 'متفتح يا عم!', src: 'data:audio/ogg;base64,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'},
+  {text: 'إيه يالا ما تبص قدامك، في إيه؟', src: 'data:audio/ogg;base64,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'},
+  {text: 'يا جلمف!', src: 'data:audio/ogg;base64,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'}
+];
+let crashAudioEls = [];
+let currentCrashAudio = null;
+
+const QUALITIES=['Low','Medium','High'];
+const TIME_MODES=['day','sunset','night','auto'];
+let settings={qual:1, volume:0.8, sfx:true, engine:true, music:false, timeMode:'auto', fpv:false};
+try{
+  const saved=JSON.parse(localStorage.getItem('awamrak_settings')||'{}');
+  settings=Object.assign(settings,saved);
+  if(!TIME_MODES.includes(settings.timeMode)) settings.timeMode='auto';
+}catch(e){}
+function saveSettings(){try{localStorage.setItem('awamrak_settings',JSON.stringify(settings))}catch(e){}}
+
+let save={money:0,xp:0};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem('awamrak')||'{}'))}catch(e){}
+const level=()=>1+(save.xp/100|0);
+
+// نظام الصوت (Web Audio API)
+let audioCtx=null, masterGain=null, streetBus=null, streetReverb=null, streetAmbGain=null, hornCurve=null, musicTimer=null, beatStep=0, engineOsc=null, engineGain=null, hornBusy=false, crashBuffers=[];
+function makeDistortionCurve(amount){
+  const n=1024, curve=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=i*2/n-1; curve[i]=((Math.PI+amount)*x)/(Math.PI+amount*Math.abs(x));}
+  return curve;
+}
+function createStreetImpulse(ctx){
+  // Procedural outdoor street impulse response: open air + building facade slapback reflections
+  const sr = ctx.sampleRate, len = Math.floor(sr * 0.65);
+  const buf = ctx.createBuffer(2, len, sr);
+  for(let ch=0; ch<2; ch++){
+    const d = buf.getChannelData(ch);
+    for(let i=0; i<len; i++){
+      const t = i / sr;
+      d[i] = (Math.random()*2 - 1) * Math.exp(-t * 9.5) * 0.14;
+    }
+    // Distinct building reflections (left/right slightly offset for wide street realism)
+    const taps = ch===0 ? [[0.038,0.45],[0.092,0.28],[0.165,0.18],[0.26,0.10]]
+                        : [[0.044,0.42],[0.108,0.26],[0.182,0.16],[0.29,0.09]];
+    for(const [sec, amp] of taps){
+      const idx = Math.floor(sec * sr);
+      for(let k=0; k<180 && idx+k<len; k++){
+        d[idx+k] += (Math.random()*2-1) * amp * Math.exp(-k/45);
+      }
+    }
+  }
+  return buf;
+}
+
+function decodeCrashBuffers(){
+  if(!audioCtx || crashBuffers.length) return;
+  CRASH_VOICES.forEach((v, i)=>{
+    try{
+      const b64 = v.src.split(',')[1];
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for(let j=0; j<bin.length; j++) arr[j] = bin.charCodeAt(j);
+      audioCtx.decodeAudioData(arr.buffer.slice(0), buf=>{ crashBuffers[i]=buf; }, ()=>{});
+    }catch(e){}
+  });
+}
+
+function startStreetAmbience(ctx){
+  const sr = ctx.sampleRate, len = sr * 3;
+  const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  let last = 0;
+  for(let i=0; i<len; i++){
+    const white = Math.random()*2 - 1;
+    last = (last + 0.03 * white) / 1.03; // warm brown-ish street murmur
+    d[i] = last * 3.0;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=480;
+  const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=95;
+  streetAmbGain = ctx.createGain();
+  streetAmbGain.gain.value = settings.sfx ? 0.09 : 0;
+  src.connect(hp); hp.connect(lp); lp.connect(streetAmbGain); streetAmbGain.connect(masterGain);
+  src.start();
+}
+
+function initAudio(){
+  initCrashVoices();
+  if(audioCtx){
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    decodeCrashBuffers();
+    return;
+  }
+  try{
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = settings.volume;
+    masterGain.connect(audioCtx.destination);
+
+    // Outdoor street bus with compressor so voices stay punchy over traffic
+    streetBus = audioCtx.createDynamicsCompressor();
+    streetBus.threshold.value = -16;
+    streetBus.ratio.value = 4;
+    streetBus.connect(masterGain);
+
+    streetReverb = audioCtx.createConvolver();
+    streetReverb.buffer = createStreetImpulse(audioCtx);
+    const revGain = audioCtx.createGain();
+    revGain.gain.value = 0.42;
+    streetReverb.connect(revGain); revGain.connect(streetBus);
+
+    hornCurve = makeDistortionCurve(24);
+    engineOsc = audioCtx.createOscillator();
+    engineGain = audioCtx.createGain();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 60;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 250;
+    engineGain.gain.value = 0;
+    engineOsc.connect(filter); filter.connect(engineGain); engineGain.connect(masterGain);
+    engineOsc.start();
+
+    startStreetAmbience(audioCtx);
+    decodeCrashBuffers();
+  }catch(e){}
+}
+function playTone(freq,dur,type='sine',vol=.15,slide=0){
+  if(!settings.sfx||!audioCtx||!masterGain) return;
+  const t=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide),t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t+dur);
+}
+function triggerSingleHonk(startOffset, duration){
+  const t0 = audioCtx.currentTime + startOffset;
+  const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+  o1.type='sawtooth'; o2.type='sawtooth';
+  o1.frequency.setValueAtTime(400,t0); o2.frequency.setValueAtTime(500,t0);
+  o1.frequency.exponentialRampToValueAtTime(396,t0+duration);
+  o2.frequency.exponentialRampToValueAtTime(495,t0+duration);
+  const mixer = audioCtx.createGain(); mixer.gain.setValueAtTime(0.55,t0);
+  const shaper = audioCtx.createWaveShaper(); shaper.curve=hornCurve; shaper.oversample='2x';
+  const bp = audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.setValueAtTime(1150,t0); bp.Q.setValueAtTime(0.9,t0);
+  const lp = audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.setValueAtTime(2800,t0);
+  const env = audioCtx.createGain();
+  env.gain.setValueAtTime(0.0001,t0);
+  env.gain.linearRampToValueAtTime(0.36,t0+0.018);
+  env.gain.setValueAtTime(0.33,t0+duration-0.025);
+  env.gain.exponentialRampToValueAtTime(0.0001,t0+duration);
+  o1.connect(mixer); o2.connect(mixer); mixer.connect(shaper); shaper.connect(bp); bp.connect(lp); lp.connect(env); env.connect(masterGain);
+  o1.start(t0); o2.start(t0); o1.stop(t0+duration+0.02); o2.stop(t0+duration+0.02);
+}
+function playHorn(force=false){
+  initAudio();
+  if((!settings.sfx && !force) || !audioCtx || !masterGain || hornBusy) return;
+  hornBusy=true; triggerSingleHonk(0,0.14); triggerSingleHonk(0.20,0.28);
+  setTimeout(()=>{hornBusy=false;},520);
+}
+function playCurbBump(){if(settings.sfx&&audioCtx&&masterGain) playTone(95,0.09,'triangle',0.14,42);}
+function playCash(){playTone(880,.1,'triangle',.12);setTimeout(()=>playTone(1174,.18,'triangle',.14),90);}
+function initCrashVoices(){
+  if(crashAudioEls.length) return;
+  crashAudioEls = CRASH_VOICES.map(v => {
+    const a = new Audio(v.src);
+    a.preload = 'auto';
+    return a;
+  });
+}
+function playTireScreech(){
+  if(!audioCtx||!streetBus) return;
+  const t=audioCtx.currentTime;
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type='sawtooth'; o.frequency.setValueAtTime(1450+Math.random()*250, t);
+  o.frequency.exponentialRampToValueAtTime(780, t+0.26);
+  const bp=audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1650; bp.Q.value=4.5;
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.linearRampToValueAtTime(0.085, t+0.025);
+  g.gain.exponentialRampToValueAtTime(0.001, t+0.28);
+  o.connect(bp); bp.connect(g); g.connect(streetBus);
+  o.start(t); o.stop(t+0.3);
+}
+
+function playCrashFX(panVal=0){
+  initCrashVoices();
+  const idx = Math.random()*CRASH_VOICES.length|0;
+  const pick = CRASH_VOICES[idx];
+  if(settings.sfx && audioCtx && masterGain){
+    // Metallic impact thud + brief tire screech
+    const len=audioCtx.sampleRate*.26, buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
+    const src=audioCtx.createBufferSource(), g=audioCtx.createGain();
+    src.buffer=buf; g.gain.value=.34; src.connect(g); g.connect(streetBus||masterGain); src.start();
+    playTone(125,.22,'sawtooth',.2,30);
+    playTireScreech();
+  }
+  if(settings.sfx){
+    if(currentCrashAudio){
+      try{ if(currentCrashAudio.stop) currentCrashAudio.stop(); else {currentCrashAudio.pause(); currentCrashAudio.currentTime=0;} }catch(e){}
+    }
+    const buf = crashBuffers[idx];
+    if(audioCtx && buf && streetBus){
+      // Street-processed Web Audio playback: outdoor EQ + building slapback + slight distance/pitch
+      const vSrc = audioCtx.createBufferSource();
+      vSrc.buffer = buf;
+      vSrc.playbackRate.value = 0.96 + Math.random()*0.08;
+
+      const hp = audioCtx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=210;
+      const lp = audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3600;
+      const mid = audioCtx.createBiquadFilter(); mid.type='peaking'; mid.frequency.value=1450; mid.Q.value=1.1; mid.gain.value=4.0;
+
+      const dryG = audioCtx.createGain(); dryG.gain.value = 0.95;
+      const wetG = audioCtx.createGain(); wetG.gain.value = 0.55;
+
+      const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+      if(panner) panner.pan.value = Math.max(-0.65, Math.min(0.65, panVal));
+
+      vSrc.connect(hp); hp.connect(lp); lp.connect(mid);
+      if(panner){
+        mid.connect(panner);
+        panner.connect(dryG); dryG.connect(streetBus);
+        if(streetReverb){ panner.connect(wetG); wetG.connect(streetReverb); }
+      }else{
+        mid.connect(dryG); dryG.connect(streetBus);
+        if(streetReverb){ mid.connect(wetG); wetG.connect(streetReverb); }
+      }
+      vSrc.start(audioCtx.currentTime + 0.08); // tiny beat after impact
+      currentCrashAudio = vSrc;
+    } else if(crashAudioEls[idx]){
+      const a = crashAudioEls[idx];
+      a.volume = Math.max(0, Math.min(1, settings.volume));
+      a.currentTime = 0;
+      a.play().catch(()=>{});
+      currentCrashAudio = a;
+    }
+  }
+  const b=$('bubble'); b.textContent=pick.text; b.classList.add('show');
+  clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('show'),2400);
+}
+function startBeat(){
+  if(musicTimer) return;
+  const scale=[220,233.08,277.18,293.66,329.63,349.23,440], melody=[0,2,3,2,0,3,4,2,0,2,3,4,5,4,3,2];
+  musicTimer=setInterval(()=>{
+    if(!settings.music||!audioCtx||audioCtx.state!=='running'||!masterGain) return;
+    const s=beatStep%16;
+    if(s%4===0||s===14) playTone(135,.14,'sine',.2,42);
+    if(s===2||s===6||s===10||s===13||s===15) playTone(s%2?260:190,.065,'triangle',.1,110);
+    if(s%2===1) playTone(1800,.025,'square',.015,900);
+    if(s%2===0){const n=scale[melody[(beatStep/2|0)%melody.length]];playTone(n,.12,'sawtooth',.028,n*1.01);}
+    beatStep++;
+  },118);
+}
+
+/* =========================================================
+   إعداد المشهد + نظام الوقت الديناميكي (صبح / مغرب / ليل / تلقائي)
+   ========================================================= */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xcfe9f7);
+scene.fog=new THREE.FogExp2(0xcfe9f7, 0.0038);
+const cam=new THREE.PerspectiveCamera(64,1,.1,1400);
+const ren=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+ren.shadowMap.enabled=true;
+ren.shadowMap.type=THREE.PCFSoftShadowMap;
+ren.toneMapping=THREE.ACESFilmicToneMapping;
+ren.toneMappingExposure=1.08;
+document.body.prepend(ren.domElement);
+
+// السماء الديناميكية (يتم تحديث ألوانها بسلاسة حسب الوقت)
+const skyCanvas=document.createElement('canvas'); skyCanvas.width=16; skyCanvas.height=256;
+const skyCtx=skyCanvas.getContext('2d');
+const skyTex=new THREE.CanvasTexture(skyCanvas);
+const skyMat=new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false});
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(950,32,24),skyMat);
+skyDome.renderOrder=-1;
+scene.add(skyDome);
+
+const hemi=new THREE.HemisphereLight(0xdff4ff,0x9b8362,0.85);
+scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff4df,1.0);
+sun.position.set(110,150,90);
+sun.castShadow=true;
+sun.shadow.camera.left=-340;sun.shadow.camera.right=340;sun.shadow.camera.top=340;sun.shadow.camera.bottom=-340;
+sun.shadow.camera.near=20;sun.shadow.camera.far=520;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.bias=-0.0006;
+scene.add(sun);
+
+const lampBulbs=[];
+const lampGlows=[];
+const nightWindows=[];
+const nightFacadeMats=[];
+const MAX_ANISO = Math.min(8, ren.capabilities.getMaxAnisotropy ? ren.capabilities.getMaxAnisotropy() : 4);
+
+// clockT: قيمة من 0.0 إلى 1.0 تمثل دورة 24 ساعة:
+// 0.00 = صبح، 0.25 = ظهر، 0.52 = مغرب، 0.72 = ليل، 1.00 = صبح تاني
+let clockT = 0.12; // يبدأ بالصبح المشرق!
+let lastSkyBucket = -1;
+
+const SKY_KEYS = [
+  {t:0.00, top:[43,126,201], mid:[135,206,235], hor:[243,234,216], fog:[207,233,247], hemi:[223,244,255], hInt:0.88, sun:[255,244,223], sInt:1.00, exp:1.06, lamps:0},
+  {t:0.35, top:[56,142,216], mid:[150,214,240], hor:[248,236,210], fog:[216,234,244], hemi:[230,245,255], hInt:0.92, sun:[255,242,215], sInt:1.05, exp:1.08, lamps:0},
+  {t:0.55, top:[45,42,96],   mid:[212,102,74],  hor:[252,186,102], fog:[186,120,96],  hemi:[252,182,130], hInt:0.68, sun:[255,148,88],  sInt:0.85, exp:1.10, lamps:0.75},
+  {t:0.74, top:[6,11,28],    mid:[21,34,61],    hor:[41,52,77],    fog:[19,29,51],    hemi:[75,101,148],  hInt:0.72, sun:[159,184,235], sInt:0.42, exp:1.18, lamps:1},
+  {t:0.90, top:[14,22,52],   mid:[48,60,104],   hor:[168,128,118], fog:[62,64,92],    hemi:[145,150,185], hInt:0.68, sun:[215,175,150], sInt:0.60, exp:1.12, lamps:0.6},
+  {t:1.00, top:[43,126,201], mid:[135,206,235], hor:[243,234,216], fog:[207,233,247], hemi:[223,244,255], hInt:0.88, sun:[255,244,223], sInt:1.00, exp:1.06, lamps:0}
+];
+
+function lerpArr(a,b,f){return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f];}
+function rgbStr(a){return `rgb(${a[0]|0},${a[1]|0},${a[2]|0})`;}
+
+function updateTimeVisuals(t, forceSky=false){
+  let k0=SKY_KEYS[0], k1=SKY_KEYS[1];
+  for(let i=0;i<SKY_KEYS.length-1;i++){
+    if(t>=SKY_KEYS[i].t && t<=SKY_KEYS[i+1].t){k0=SKY_KEYS[i]; k1=SKY_KEYS[i+1]; break;}
+  }
+  const f=(t-k0.t)/Math.max(0.0001,k1.t-k0.t);
+  const top=lerpArr(k0.top,k1.top,f), mid=lerpArr(k0.mid,k1.mid,f), hor=lerpArr(k0.hor,k1.hor,f);
+  const fog=lerpArr(k0.fog,k1.fog,f), hc=lerpArr(k0.hemi,k1.hemi,f), sc=lerpArr(k0.sun,k1.sun,f);
+  const lampPower=k0.lamps+(k1.lamps-k0.lamps)*f;
+
+  const bucket=Math.round(t*120);
+  if(forceSky || bucket!==lastSkyBucket){
+    lastSkyBucket=bucket;
+    const grad=skyCtx.createLinearGradient(0,0,0,256);
+    grad.addColorStop(0,rgbStr(top));
+    grad.addColorStop(0.55,rgbStr(mid));
+    grad.addColorStop(1,rgbStr(hor));
+    skyCtx.fillStyle=grad; skyCtx.fillRect(0,0,16,256);
+    skyTex.needsUpdate=true;
+  }
+
+  scene.fog.color.setRGB(fog[0]/255, fog[1]/255, fog[2]/255);
+  if(scene.background && scene.background.isColor) scene.background.setRGB(fog[0]/255, fog[1]/255, fog[2]/255);
+  hemi.color.setRGB(hc[0]/255, hc[1]/255, hc[2]/255);
+  hemi.intensity=k0.hInt+(k1.hInt-k0.hInt)*f;
+  sun.color.setRGB(sc[0]/255, sc[1]/255, sc[2]/255);
+  sun.intensity=k0.sInt+(k1.sInt-k0.sInt)*f;
+  ren.toneMappingExposure=k0.exp+(k1.exp-k0.exp)*f;
+
+  // زاوية الشمس في السماء
+  const sunAng=t*Math.PI*2 - Math.PI*0.1;
+  sun.position.set(Math.cos(sunAng)*180, Math.max(45, Math.abs(Math.sin(sunAng))*180+35), 110);
+
+  const lampsOn = lampPower > 0.25;
+  lampBulbs.forEach(m=>{
+    m.material.emissive.setHex(lampsOn?0xffe4a3:0x000000);
+    m.material.emissiveIntensity=lampPower*2.2;
+  });
+  lampGlows.forEach(g=>{g.visible=lampsOn; g.material.opacity=Math.min(1,lampPower*1.1);});
+  nightWindows.forEach(m=>{
+    m.material.emissive.setHex(lampsOn?0xffd07a:0x000000);
+    m.material.emissiveIntensity=lampPower*0.9;
+  });
+  nightFacadeMats.forEach(mat=>{
+    mat.emissiveIntensity=lampPower*1.35;
+  });
+  if(bikeBeam){bikeBeam.visible=lampsOn; bikeBeam.intensity=lampPower*1.8;}
+}
+
+function getPhaseLabel(t){
+  if(t>=0.48 && t<0.65) return '🌅 مغرب';
+  if(t>=0.65 && t<0.90) return '🌙 ليل';
+  return '☀ صبح';
+}
+
+function applyTimeModeUI(){
+  const m=settings.timeMode;
+  document.querySelectorAll('#time-group .seg-btn').forEach(b=>b.classList.toggle('active', b.dataset.t===m));
+  if(m==='day'){clockT=0.14; $('btn-time').textContent='☀ صبح (L)';}
+  else if(m==='sunset'){clockT=0.55; $('btn-time').textContent='🌅 مغرب (L)';}
+  else if(m==='night'){clockT=0.76; $('btn-time').textContent='🌙 ليل (L)';}
+  else{$('btn-time').textContent='🔄 تلقائي (L)';}
+  $('btn-time').classList.toggle('active', m==='night'||m==='auto'||m==='sunset');
+  updateTimeVisuals(clockT, true);
+}
+
+function cycleTimeMode(){
+  const idx=(TIME_MODES.indexOf(settings.timeMode)+1)%TIME_MODES.length;
+  settings.timeMode=TIME_MODES[idx];
+  saveSettings();
+  applyTimeModeUI();
+}
+
+function applyQuality(){
+  const q=QUALITIES[settings.qual];
+  document.querySelectorAll('#qual-group .seg-btn').forEach(b=>b.classList.toggle('active', Number(b.dataset.q)===settings.qual));
+  if(q==='Low'){ren.setPixelRatio(1);ren.shadowMap.enabled=false;scene.fog.density=0.0052;}
+  else if(q==='Medium'){ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.shadowMap.enabled=true;sun.shadow.mapSize.set(1024,1024);scene.fog.density=0.0038;}
+  else{ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;sun.shadow.mapSize.set(2048,2048);scene.fog.density=0.0030;}
+  ren.setSize(innerWidth,innerHeight);
+}
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+
+function stdMat(c,rough=0.78,metal=0.05,map=null){const o={color:c,roughness:rough,metalness:metal};if(map)o.map=map;return new THREE.MeshStandardMaterial(o);}
+function box(w,h,d,c,x,y,z,p=scene,cast=true,rough=0.8,metal=0.05){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stdMat(c,rough,metal));
+  m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;p.add(m);return m;
+}
+function glowBox(w,h,d,c,x,y,z,p=scene){
+  const mat=new THREE.MeshStandardMaterial({color:c,roughness:0.25,metalness:0.55,emissive:0xffd07a,emissiveIntensity:0});
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);p.add(m);nightWindows.push(m);return m;
+}
+function cyl(r,h,c,x,y,z,p=scene,n=16,cast=true){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,n),stdMat(c,0.75,0.08));
+  m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;p.add(m);return m;
+}
+function dome(r,x,y,z,c=0x166534){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,14,0,Math.PI*2,0,Math.PI/2),stdMat(c,0.58,0.12));
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+}
+function sign(text,x,z,y=10,bg='#0f766e',border='#5eead4'){
+  const c=document.createElement('canvas');c.width=380;c.height=82;const g=c.getContext('2d');
+  g.fillStyle=bg;g.beginPath();g.roundRect(4,4,372,74,18);g.fill();
+  g.strokeStyle=border;g.lineWidth=5;g.stroke();
+  g.fillStyle='#fff';g.font='bold 33px Tahoma';g.textAlign='center';g.direction='rtl';g.fillText(text,190,53);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));
+  s.scale.set(12.2,2.6,1);s.position.set(x,y,z);scene.add(s);
+}
+function awning(x,y,z,w,d,c){box(w,.22,d,c,x,y,z,scene,true,0.6,0.05);}
+function parkingRow(x,z,count,dx=3.3){
+  for(let i=0;i<count;i++) box(0.14,0.04,4.4,0xf8fafc,x+i*dx,0.17,z,scene,false,0.8,0);
+}
+function totemSign(x,z,colors=['#ea580c','#0284c7','#16a34a','#dc2626']){
+  box(2.2,9.2,0.55,0x1e293b,x,4.6,z,scene,true,0.4,0.4);
+  colors.forEach((col,i)=>glowBox(1.85,1.2,0.62,col,x,2.0+i*1.75,z,scene));
+}
+function canopyTent(x,z,w=5.5,d=5.5){
+  box(w,0.2,d,0xf8fafc,x,3.3,z,scene,true,0.7,0.05);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(w*0.66,1.3,4),stdMat(0xf1f5f9,0.7,0));
+  roof.position.set(x,4.05,z);roof.rotation.y=Math.PI/4;scene.add(roof);
+  for(const [dx,dz] of [[-w/2+.3,-d/2+.3],[w/2-.3,-d/2+.3],[-w/2+.3,d/2-.3],[w/2-.3,d/2-.3]]){
+    cyl(0.08,3.3,0x94a3b8,x+dx,1.65,z+dz,scene,6,false);
+  }
+}
+function addPalm(x,z){
+  cyl(.22,5.0,0x6b4a2b,x,2.5,z,scene,7);
+  for(let a=0;a<5;a++){
+    const frond=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.16,0.5),stdMat(0x2f6b32,0.88,0));
+    frond.position.set(x+Math.cos(a*1.25)*1.1,5.1,z+Math.sin(a*1.25)*1.1);
+    frond.rotation.y=-a*1.25; frond.rotation.z=-0.35; scene.add(frond);
+  }
+}
+function compoundGate(x,z,rotY,wallColor,accentColor,labelText){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY;
+  box(2.2,5.5,2.0,wallColor,-6.5,2.75,0,g);
+  box(2.2,5.5,2.0,wallColor,6.5,2.75,0,g);
+  box(15.2,1.2,2.2,accentColor,0,5.8,0,g);
+  box(15.8,0.4,2.5,wallColor,0,6.5,0,g);
+  // كشك أمن
+  box(2.4,2.8,2.2,0xf8fafc,9.2,1.4,0,g);
+  glowBox(1.8,1.2,0.2,0x7dd3fc,9.2,1.8,1.15,g);
+  box(2.8,0.3,2.6,accentColor,9.2,2.95,0,g);
+  scene.add(g);
+  if(labelText) sign(labelText,x,z,8.2,'#1e293b','#fde047');
+}
+function villa(x,z,wallCol=0xfef3c7,roofCol=0x9a3412){
+  box(9.2,5.4,9.2,wallCol,x,2.7,z);
+  box(10.0,0.6,10.0,wallCol,x,5.6,z);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(7.2,2.2,4),stdMat(roofCol,0.75,0.05));
+  roof.position.set(x,6.9,z); roof.rotation.y=Math.PI/4; roof.castShadow=true; scene.add(roof);
+  // شبابيك منوّرة وبلكونة
+  glowBox(2.2,1.6,0.25,0xffd87d,x-2.2,3.4,z+4.65);
+  glowBox(2.2,1.6,0.25,0xffd87d,x+2.2,3.4,z+4.65);
+  glowBox(2.0,2.2,0.25,0x38bdf8,x,1.3,z+4.65);
+  box(9.6,0.5,1.2,0xe7e5e4,x,2.7,z+5.1);
+  solids.push([x,z,5.2,5.2]);
+}
+
+/* =========================================================
+   شبكة الشوارع الواسعة — كل معلم وكمبوند في بلوك لوحده
+   ========================================================= */
+const WORLD_MIN=-305, WORLD_MAX=305;
+const ROADS_X=[-280,-200,-120,-40,40,120,200,280];
+const ROADS_Z=[-300,-220,-140,-60,40,120,200,280];
+const CURB_H = 0.28;
+
+function curbTex(vertical){
+  const c=document.createElement('canvas'); c.width=128; c.height=128;
+  const g=c.getContext('2d');
+  for(let i=0;i<8;i++){
+    g.fillStyle=(i%2===0)?'#facc15':'#1e293b';
+    if(vertical) g.fillRect(0,i*16,128,16);
+    else g.fillRect(i*16,0,16,128);
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(vertical?1:10, vertical?10:1);
+  return t;
+}
+const curbMatV=stdMat(0xffffff,0.85,0,curbTex(true));
+const curbMatH=stdMat(0xffffff,0.85,0,curbTex(false));
+
+function asphaltTex(vert,wide){
+  const c=document.createElement('canvas');c.width=c.height=512;
+  const g=c.getContext('2d');
+  g.fillStyle=wide?'#1d2128':'#252a33';g.fillRect(0,0,512,512);
+  // Subtle tire wear tracks
+  g.fillStyle='rgba(0,0,0,0.16)';
+  if(vert){g.fillRect(108,0,46,512);g.fillRect(358,0,46,512);g.fillRect(190,0,38,512);g.fillRect(284,0,38,512);}
+  else{g.fillRect(0,108,512,46);g.fillRect(0,358,512,46);g.fillRect(0,190,512,38);g.fillRect(0,284,512,38);}
+  // Fine aggregate grain
+  for(let i=0;i<5000;i++){
+    const a=Math.random();
+    g.fillStyle=a>.55?'rgba(255,255,255,.045)':'rgba(0,0,0,.13)';
+    g.fillRect(Math.random()*512,Math.random()*512,2,2);
+  }
+  // Faint asphalt cracks
+  g.strokeStyle='rgba(0,0,0,0.28)'; g.lineWidth=1.5;
+  for(let i=0;i<6;i++){
+    g.beginPath(); let cx=Math.random()*512, cy=Math.random()*512; g.moveTo(cx,cy);
+    for(let s=0;s<4;s++){cx+=(Math.random()-0.5)*36; cy+=(Math.random()-0.5)*36; g.lineTo(cx,cy);}
+    g.stroke();
+  }
+  if(vert){
+    g.fillStyle='rgba(255,255,255,.9)'; g.fillRect(14,0,10,512); g.fillRect(488,0,10,512);
+    g.fillStyle=wide?'rgba(250,204,21,.92)':'rgba(255,255,255,.82)';
+    for(let y=24;y<512;y+=112) g.fillRect(250,y,12,56);
+    if(wide){g.fillStyle='rgba(250,204,21,.65)'; for(let y=24;y<512;y+=112) g.fillRect(236,y,6,56);}
+    g.fillStyle='rgba(255,255,255,.65)';
+    for(let y=48;y<512;y+=128){g.fillRect(132,y,8,44);g.fillRect(372,y,8,44);}
+  }else{
+    g.fillStyle='rgba(255,255,255,.9)'; g.fillRect(0,14,512,10); g.fillRect(0,488,512,10);
+    g.fillStyle=wide?'rgba(250,204,21,.92)':'rgba(255,255,255,.82)';
+    for(let x=24;x<512;x+=112) g.fillRect(x,250,56,12);
+    if(wide){g.fillStyle='rgba(250,204,21,.65)'; for(let x=24;x<512;x+=112) g.fillRect(x,236,56,6);}
+    g.fillStyle='rgba(255,255,255,.65)';
+    for(let x=48;x<512;x+=128){g.fillRect(x,132,44,8);g.fillRect(x,372,44,8);}
+  }
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.anisotropy=MAX_ANISO;
+  t.repeat.set(vert?1:26, vert?26:1);return t;
+}
+
+const groundCanvas=document.createElement('canvas');groundCanvas.width=groundCanvas.height=128;
+const gg=groundCanvas.getContext('2d');gg.fillStyle='#c8b08a';gg.fillRect(0,0,128,128);
+for(let i=0;i<900;i++){gg.fillStyle=Math.random()>.5?'rgba(140,110,70,.1)':'rgba(255,245,220,.1)';gg.fillRect(Math.random()*128,Math.random()*128,3,3);}
+const groundTex=new THREE.CanvasTexture(groundCanvas);groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(64,64);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(880,1,880),stdMat(0xffffff,0.95,0,groundTex));
+ground.position.set(0,-.55,-10);ground.receiveShadow=true;scene.add(ground);
+
+const rMatV=stdMat(0xffffff,0.88,0.03,asphaltTex(true,false));
+const rMatH=stdMat(0xffffff,0.88,0.03,asphaltTex(false,false));
+const rMatWide=stdMat(0xffffff,0.86,0.03,asphaltTex(false,true));
+
+const curbZones=[];
+function addCurbStrip(x,z,w,d,vertical,h=CURB_H){
+  if(w<4 && d<4) return;
+  const sideMat=vertical?curbMatV:curbMatH;
+  const topMat=stdMat(0xd6d3d1,0.92,0);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[sideMat,sideMat,topMat,topMat,sideMat,sideMat]);
+  m.position.set(x,h/2,z);m.receiveShadow=true;scene.add(m);
+  curbZones.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,h});
+}
+
+const glowSpriteTex=(()=>{
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const g=c.getContext('2d'), gr=g.createRadialGradient(32,32,2,32,32,32);
+  gr.addColorStop(0,'rgba(255,235,175,0.95)');
+  gr.addColorStop(0.35,'rgba(255,210,120,0.45)');
+  gr.addColorStop(1,'rgba(255,200,100,0)');
+  g.fillStyle=gr; g.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+})();
+function addStreetLight(x,z,rotY=0){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY;
+  cyl(0.11,7.4,0x64748b,0,3.7,0,g,7,false);
+  box(1.9,0.12,0.12,0x64748b,0.85,7.3,0,g,false,0.5,0.5);
+  const bulb=new THREE.Mesh(
+    new THREE.BoxGeometry(0.65,0.14,0.32),
+    new THREE.MeshStandardMaterial({color:0xfff7d6,emissive:0xffe4a3,emissiveIntensity:0})
+  );
+  bulb.position.set(1.65,7.18,0); g.add(bulb); lampBulbs.push(bulb);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowSpriteTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  glow.scale.set(5.4,5.4,1); glow.position.set(1.65,7.05,0); g.add(glow); lampGlows.push(glow);
+  scene.add(g);
+}
+
+ROADS_X.forEach(x=>{
+  const w=(x===40)?16:12;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,.1,595),rMatV);
+  m.position.set(x,0,-10);m.receiveShadow=true;scene.add(m);
+  for(let i=0;i<ROADS_Z.length-1;i++){
+    const z1=ROADS_Z[i]+((ROADS_Z[i]===-60||ROADS_Z[i]===40)?10:8);
+    const z2=ROADS_Z[i+1]-((ROADS_Z[i+1]===-60||ROADS_Z[i+1]===40)?10:8);
+    const len=z2-z1;
+    if(len>10){
+      const cz=(z1+z2)/2;
+      addCurbStrip(x-w/2-1.1, cz, 2.2, len, true, CURB_H);
+      addCurbStrip(x+w/2+1.1, cz, 2.2, len, true, CURB_H);
+      for(let lz=z1+10;lz<z2-6;lz+=26){
+        addStreetLight(x-w/2-1.0, lz, 0);
+        addStreetLight(x+w/2+1.0, lz+13, Math.PI);
+      }
+    }
+  }
+});
+ROADS_Z.forEach(z=>{
+  const isMajor=(z===-220||z===-140||z===-60||z===40);
+  const w=isMajor?16:12;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(575,.11,w),isMajor?rMatWide:rMatH);
+  m.position.set(0,0,z);m.receiveShadow=true;scene.add(m);
+  for(let i=0;i<ROADS_X.length-1;i++){
+    const x1=ROADS_X[i]+(ROADS_X[i]===40?10:8);
+    const x2=ROADS_X[i+1]-(ROADS_X[i+1]===40?10:8);
+    const len=x2-x1;
+    if(len>10){
+      const cx=(x1+x2)/2;
+      addCurbStrip(cx, z-w/2-1.1, len, 2.2, false, CURB_H);
+      addCurbStrip(cx, z+w/2+1.1, len, 2.2, false, CURB_H);
+      if(isMajor){
+        for(let lx=x1+12;lx<x2-8;lx+=30){
+          addStreetLight(lx, z-w/2-1.0, -Math.PI/2);
+        }
+      }
+    }
+  }
+});
+
+// ميدان الحصري الدائري عند التقاطع الرئيسي (40, 40)
+cyl(15,0.14,0x22262e,40,0.02,40,scene,32,false);
+cyl(6.5,0.34,0x16a34a,40,0.17,40,scene,24,false);
+cyl(2.2,1.6,0xd6c6a5,40,0.9,40,scene,16);
+cyl(0.8,3.6,0x38bdf8,40,2.2,40,scene,12);
+
+function getGroundHeight(x,z){
+  for(const rx of ROADS_X){const w=(rx===40)?16:12;if(Math.abs(x-rx)<w/2) return 0.05;}
+  for(const rz of ROADS_Z){const w=(rz===-60||rz===40)?16:12;if(Math.abs(z-rz)<w/2) return 0.05;}
+  if(Math.hypot(x-40,z-40)<6.5) return 0.34;
+  for(const cz of curbZones){if(x>=cz.minX && x<=cz.maxX && z>=cz.minZ && z<=cz.maxZ) return cz.h;}
+  return 0;
+}
+
+sign('محور 26 يوليو',0,-60,12,'#15803d','#fde047');
+sign('المحور المركزي',-40,40,12,'#15803d','#fde047');
+sign('ميدان الحصري',40,40,12.5,'#0f766e','#fde047');
+sign('الشيخ زايد',0,-140,13,'#0284c7','#fde047');
+sign('محور زايد المركزي',0,-220,13,'#0f766e','#7dd3fc');
+
+// كل معلم وكمبوند في مركز بلوك مستقل تماماً — مفيش أي حاجة مغطية على التانية!
+const specials=[
+  {cx:80,  cz:80,   name:'جامع الحصري'},
+  {cx:0,   cz:-10,  name:'دايموند مول'},
+  {cx:80,  cz:-10,  name:'فاميلي مول'},
+  {cx:160, cz:-10,  name:'نادي 6 أكتوبر'},
+  {cx:80,  cz:-100, name:'دولفين مول'},
+  {cx:0,   cz:-100, name:'هايبر وان'},
+  {cx:-80, cz:-100, name:'غرب سوميد (1)'},
+  {cx:-160,cz:-100, name:'غرب سوميد (2)'},
+  {cx:160, cz:-100, name:'مسجد الشرطة'},
+  {cx:160, cz:80,   name:'كمبوند الخمايل'},
+  {cx:-80, cz:-180, name:'زيد بارك'},
+  {cx:0,   cz:-180, name:'أركان بلازا'},
+  {cx:80,  cz:-180, name:'أمريكانا بلازا'},
+  {cx:160, cz:-180, name:'مول العرب'},
+  {cx:-160,cz:-180, name:'بيفرلي هيلز'}
+];
+const solids=[[40,40,2.6,2.6]];
+
+/* ===== 1) جامع الحصري — بلوك (80, 80) ===== */
+box(42,.26,38,0xc8c0ae,80,.08,80,scene,false);
+box(24,9.4,19,0xebe4d4,80,4.7,82);
+for(const wx of [-8,-4,0,4,8]){
+  box(2.1,3.8,0.35,0x111827,80+wx,2.8,72.4,scene,false,0.6,0.1);
+  cyl(1.05,0.38,0x111827,80+wx,4.7,72.4,scene,12,false).rotation.x=Math.PI/2;
+}
+for(let cx=-10;cx<=10;cx+=2.2) box(1.1,0.9,0.5,0xf5f0e6,80+cx,9.8,72.6,scene,false);
+dome(6.8,80,9.4,82,0x166534);
+cyl(0.18,2.4,0xd4af37,80,17.0,82,scene,8,false);
+for(const a of [-8,8])for(const b of [-6.5,6.5])dome(2.1,80+a,9.4,82+b,0xe6d5b2);
+for(const a of [-12.5,12.5]){
+  cyl(1.15,27,0xebe4d4,80+a,13.5,72);
+  cyl(1.85,.6,0xb89b6a,80+a,19.5,72);
+  dome(1.25,80+a,27,72,0x166534);
+  cyl(.12,2.2,0xd4af37,80+a,29,72);
+}
+addPalm(64,66); addPalm(96,66);
+solids.push([80,82,12.5,10]);
+sign('جامع الحصري',80,70,13.5,'#0f766e','#fde047');
+
+/* ===== 2) دايموند مول — بلوك (0, -10) ===== */
+box(42,.24,38,0xd6d3d1,0,.08,-10,scene,false);
+parkingRow(-14,4,9,3.3);
+box(26,10.2,17,0x18181b,0,5.1,-14,scene,true,0.4,0.4);
+for(const mx of [-9,-3,3,9]){
+  glowBox(4.4,3.4,0.35,0x38bdf8,mx,2.3,-5.4,scene);
+  glowBox(4.4,3.6,0.35,0xfef3c7,mx,7.0,-5.4,scene);
+  awning(mx,4.1,-4.6,4.8,1.6,mx%2===0?0x0284c7:0x0f172a);
+}
+box(11,0.8,3.6,0x0284c7,0,4.5,-3.8,scene);
+totemSign(16,-1,['#0284c7','#f59e0b','#ef4444','#10b981']);
+canopyTent(-15,-1,5.2,5.2);
+solids.push([0,-14,13.5,9]);
+sign('دايموند مول',0,-6,14.5,'#0369a1','#7dd3fc');
+
+/* ===== 3) فاميلي مول + صف المحلات — بلوك (80, -10) ===== */
+box(46,.22,42,0xe2e8f0,80,.08,-10,scene,false);
+parkingRow(65,6,9,3.3);
+box(26,4.4,15,0x18181b,80,2.2,-12,scene,true,0.5,0.35);
+box(27,4.2,16,0xfdf8f0,80,6.5,-12,scene,true,0.72,0.08);
+box(27.4,1.2,16.4,0xea580c,80,8.9,-12,scene,true,0.4,0.2);
+for(const sx of [-9,-3,3,9]){
+  glowBox(4.4,3.1,0.35,0xfef3c7,80+sx,1.9,-4.4,scene);
+  glowBox(4.6,2.8,0.35,0x0ea5e9,80+sx,6.3,-3.9,scene);
+  awning(80+sx,3.6,-3.4,4.8,1.8,sx%2===0?0xea580c:0x0f766e);
+  box(0.5,8.8,0.6,0x18181b,80+sx+2.6,4.4,-4.1,scene,true,0.5,0.3);
+}
+canopyTent(63,-2,5.5,5.5);
+totemSign(97,-2,['#ea580c','#0f766e','#facc15','#dc2626']);
+const stripColors=[0xc2410c,0x0369a1,0x15803d,0xb91c1c];
+for(let i=0;i<4;i++){
+  const sx=67+i*8.5;
+  box(6.5,3.8,6.0,0xfef3c7,sx,1.9,-26,scene,true,0.8,0.05);
+  glowBox(5.2,2.4,0.25,0xfef3c7,sx,1.4,-22.9,scene);
+  awning(sx,2.9,-22.3,6.0,1.5,stripColors[i]);
+  box(5.6,0.9,0.3,stripColors[i],sx,3.55,-22.8,scene,false,0.4,0.2);
+}
+solids.push([80,-12,14,8.5]);
+sign('فاميلي مول',80,-4,13.5,'#c2410c','#fdba74');
+
+/* ===== 4) نادي 6 أكتوبر الرياضي (ملعب + كشافات + تراك + مبنى اجتماعي + بوابة) — بلوك (160, -10) ===== */
+box(56,.2,54,0x334155,160,.06,-10,scene,false);
+// تراك جري + ملعب نجيلة
+box(44,.22,28,0xb91c1c,160,.1,-12,scene,false);
+box(38,.25,22,0x16a34a,160,.12,-12,scene,false);
+// خطوط الملعب البيضاء
+box(0.35,.27,22,0xffffff,160,.13,-12,scene,false);
+box(38,.27,0.35,0xffffff,160,.13,-23,scene,false);
+box(38,.27,0.35,0xffffff,160,.13,-1,scene,false);
+box(0.35,.27,22,0xffffff,141,.13,-12,scene,false);
+box(0.35,.27,22,0xffffff,179,.13,-12,scene,false);
+// المرميين
+for(const gx of [141,179]){box(1.1,2.4,5.4,0xffffff,gx,1.2,-12,scene,false);}
+// 4 أعمدة كشافات ملعب عالية مضيئة في المغرب والليل
+for(const [lx,lz] of [[138,-28],[182,-28],[138,4],[182,4]]){
+  cyl(0.28,15,0x64748b,lx,7.5,lz,scene,8,false);
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.6,0.5),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffe4a3,emissiveIntensity:0}));
+  panel.position.set(lx,15.2,lz); scene.add(panel); lampBulbs.push(panel);
+  const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowSpriteTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  g.scale.set(9,9,1); g.position.set(lx,15.2,lz); scene.add(g); lampGlows.push(g);
+}
+// مبنى النادي الاجتماعي
+box(24,5.5,8,0xf8fafc,160,2.75,-31,scene);
+glowBox(18,3.2,0.35,0x38bdf8,160,2.4,-26.9,scene);
+box(25,0.8,9,0x1d4ed8,160,5.8,-31,scene);
+compoundGate(160,18,0,0xf8fafc,0x1d4ed8,'نادي 6 أكتوبر');
+solids.push([160,-31,12.5,4.5]);
+
+/* ===== 5) دولفين مول وشارع الأكيلة — بلوك (80, -100) ===== */
+box(48,.24,42,0xe2e8f0,80,.08,-100,scene,false);
+parkingRow(63,-85,10,3.3);
+box(32,4.6,18,0x18181b,80,2.3,-105,scene,true,0.45,0.35);
+box(33,5.2,19,0x0284c7,80,7.0,-105,scene,true,0.25,0.5);
+for(let gx=-14;gx<=14;gx+=4.6){
+  box(0.4,9.8,0.5,0xf8fafc,80+gx,4.9,-95.2,scene,true,0.4,0.4);
+  if(gx<12) glowBox(3.8,3.2,0.35,0x7dd3fc,80+gx+2.3,2.3,-95.8,scene);
+}
+cyl(7.4,1.2,0x0369a1,80,10.2,-105,scene,24);
+dome(6.6,80,10.4,-105,0x38bdf8);
+totemSign(100,-90,['#0284c7','#dc2626','#facc15','#16a34a']);
+const foodColors=[0xef4444,0xf59e0b,0x10b981,0x8b5cf6,0xea580c];
+for(let i=0;i<5;i++){
+  const fx=64+i*8;
+  box(5.0,3.2,4.0,0x1e293b,fx,1.6,-89.5,scene,true,0.6,0.2);
+  glowBox(4.4,1.4,0.25,0xfef3c7,fx,1.7,-87.4,scene);
+  awning(fx,2.9,-86.8,5.2,1.6,foodColors[i]);
+  canopyTent(fx,-83.5,4.2,4.2);
+}
+solids.push([80,-105,16.5,10]);
+sign('دولفين مول',80,-95,15.5,'#0284c7','#e0f2fe');
+sign('شارع الأكيلة',80,-84,7.2,'#dc2626','#fde047');
+
+/* ===== 6) هايبر وان — بلوك (0, -100) ===== */
+box(52,.24,42,0xe5e7eb,0,.08,-100,scene,false);
+parkingRow(-20,-84,12,3.4);
+box(38,8.8,18,0xf97316,0,4.4,-107,scene);
+glowBox(38.4,2.8,18.4,0xffffff,0,6.6,-107,scene);
+// مداخل زجاجية مضيئة ومظلة هايبر وان
+for(const hx of [-12,0,12]){
+  glowBox(7.2,3.6,0.35,0xe0f2fe,hx,2.0,-97.8,scene);
+  awning(hx,4.1,-96.6,7.8,2.2,0xc2410c);
+}
+// مظلات عربيات التسوق
+canopyTent(-18,-90,4.6,3.2); canopyTent(18,-90,4.6,3.2);
+totemSign(22,-88,['#ea580c','#facc15','#16a34a','#ffffff']);
+solids.push([0,-107,19.5,9.5]);
+sign('هايبر وان',0,-96,13.5,'#ea580c','#ffedd5');
+
+/* ===== 7) غرب سوميد — كمبوندين متكاملين بأسوار وبوابات وفيلات وحدائق ===== */
+for(const [wx, label] of [[-80,'غرب سوميد (1)'],[-160,'غرب سوميد (2)']]){
+  box(56,.2,52,0x4d7c0f,wx,.06,-100,scene,false);
+  // شارع داخلي مبلّط
+  box(6,.24,48,0x475569,wx,.09,-100,scene,false);
+  // أسوار خارجية منخفضة أنيقة
+  box(56,1.8,0.8,0xfef3c7,wx,0.9,-126,scene);
+  box(20,1.8,0.8,0xfef3c7,wx-18,0.9,-74,scene);
+  box(20,1.8,0.8,0xfef3c7,wx+18,0.9,-74,scene);
+  compoundGate(wx,-74,0,0xfef3c7,0x15803d,label);
+  for(const [dx,dz] of [[-15,-12],[15,-12],[-15,10],[15,10]]){
+    villa(wx+dx,-100+dz,0xfef3c7,0xb45309);
+  }
+  addPalm(wx-6,-84); addPalm(wx+6,-84); addPalm(wx-6,-116); addPalm(wx+6,-116);
+}
+
+/* ===== 8) مسجد الشرطة — بلوك (160, -100) ===== */
+box(46,.28,44,0xd6d3d1,160,.08,-100,scene,false);
+box(22,8.8,17,0xf8fafc,160,4.4,-103);
+box(22.4,1.1,17.4,0x1e3a8a,160,8.2,-103);
+for(const wx of [-7,-3.5,0,3.5,7]){
+  box(1.9,3.4,0.35,0x1e3a8a,160+wx,2.6,-94.4,scene,false);
+  cyl(0.95,0.38,0x1e3a8a,160+wx,4.3,-94.4,scene,12,false).rotation.x=Math.PI/2;
+}
+dome(5.8,160,8.8,-103,0xf1f5f9);
+cyl(0.16,2.0,0xd4af37,160,15.2,-103,scene,8,false);
+for(const a of [-7.5,7.5])for(const b of [-5.5,5.5])dome(1.7,160+a,8.8,-103+b,0x1e3a8a);
+for(const a of [-12,12]){
+  cyl(1.05,24,0xf8fafc,160+a,12,-93);
+  dome(1.2,160+a,24,-93,0x1e3a8a);
+}
+addPalm(144,-82); addPalm(176,-82);
+solids.push([160,-103,11.5,9]);
+sign('مسجد الشرطة',160,-92,13.5,'#1e3a8a','#e2e8f0');
+
+/* ===== 9) كمبوند الخمايل — بلوك (160, 80) ===== */
+box(56,.2,52,0x3f6212,160,.06,80,scene,false);
+// ساحة ونافورة وسطى داخل الكمبوند
+cyl(5.2,0.35,0xe7e5e4,160,0.2,80,scene,20,false);
+cyl(3.8,0.42,0x38bdf8,160,0.24,80,scene,20,false);
+cyl(0.6,2.6,0xd6d3d1,160,1.3,80,scene,10);
+// أسوار وبوابة الخمايل
+box(56,1.8,0.8,0xf5ebd8,160,0.9,106,scene);
+box(20,1.8,0.8,0xf5ebd8,142,0.9,54,scene);
+box(20,1.8,0.8,0xf5ebd8,178,0.9,54,scene);
+compoundGate(160,54,0,0xf5ebd8,0x3f6212,'كمبوند الخمايل');
+for(const [dx,dz] of [[-15,-12],[15,-12],[-15,12],[15,12]]){
+  villa(160+dx,80+dz,0xf5ebd8,0x9a3412);
+}
+addPalm(152,66); addPalm(168,66); addPalm(152,94); addPalm(168,94);
+
+/* ===== الشيخ زايد — 1) زيد بارك + العجلة الدوارة — بلوك (-80, -180) ===== */
+box(56,.22,52,0x22c55e,-80,.06,-180,scene,false);
+box(8,.26,48,0xe2e8f0,-80,.1,-180,scene,false);
+box(48,.26,8,0xe2e8f0,-80,.1,-180,scene,false);
+const ferrisGroup=new THREE.Group();
+ferrisGroup.position.set(-80,15.5,-185);
+const fRim=new THREE.Mesh(new THREE.TorusGeometry(10.5,0.45,10,36),new THREE.MeshStandardMaterial({color:0xf8fafc,emissive:0x38bdf8,emissiveIntensity:0.85,roughness:0.3}));
+ferrisGroup.add(fRim);
+const fRim2=new THREE.Mesh(new THREE.TorusGeometry(7.2,0.22,8,28),stdMat(0xfacc15,0.3,0.4));
+ferrisGroup.add(fRim2);
+for(let i=0;i<12;i++){
+  const a=i*Math.PI/6;
+  const spoke=box(0.22,21,0.22,0xe2e8f0,0,0,0,ferrisGroup,false,0.4,0.5);
+  spoke.rotation.z=a;
+  const cab=glowBox(1.5,1.5,1.5,i%2===0?0xf43f5e:0xfacc15,Math.cos(a)*10.5,Math.sin(a)*10.5,0,ferrisGroup);
+}
+scene.add(ferrisGroup);
+// قوائم العجلة الدوارة
+const fLeg1=box(0.8,18,0.8,0x475569,-84,7.8,-182,scene,true,0.5,0.4); fLeg1.rotation.z=-0.22;
+const fLeg2=box(0.8,18,0.8,0x475569,-76,7.8,-182,scene,true,0.5,0.4); fLeg2.rotation.z=0.22;
+addPalm(-100,-162); addPalm(-60,-162); addPalm(-100,-198); addPalm(-60,-198);
+solids.push([-80,-185,6,4]);
+sign('زيد بارك',-80,-166,14,'#15803d','#fde047');
+
+/* ===== الشيخ زايد — 2) أركان بلازا — بلوك (0, -180) ===== */
+box(54,.24,48,0xd6d3d1,0,.08,-180,scene,false);
+// نافورة وساحة أركان
+cyl(5.5,0.36,0xe7e5e4,0,0.2,-170,scene,20,false);
+cyl(4.2,0.42,0x38bdf8,0,0.24,-170,scene,20,false);
+// برجي أركان الزجاجيين الحديثين
+box(16,18,12,0x0f172a,-12,9,-188,scene,true,0.25,0.65);
+glowBox(14.6,14,12.3,0x38bdf8,-12,9.5,-188,scene);
+box(16,14,12,0x1e293b,12,7,-188,scene,true,0.3,0.6);
+glowBox(14.6,10,12.3,0xfef3c7,12,7.5,-188,scene);
+for(const ax of [-18,-6,6,18]){ awning(ax,3.4,-179,6.2,2.0,ax<0?0x0f766e:0xc2410c); }
+totemSign(22,-164,['#0f766e','#facc15','#0284c7','#ffffff']);
+solids.push([-12,-188,8.5,6.5]); solids.push([12,-188,8.5,6.5]);
+sign('أركان بلازا',0,-166,15.5,'#0f172a','#5eead4');
+
+/* ===== الشيخ زايد — 3) أمريكانا بلازا — بلوك (80, -180) ===== */
+box(52,.24,46,0xe2e8f0,80,.08,-180,scene,false);
+parkingRow(62,-164,10,3.4);
+box(34,8.6,16,0x7c2d12,80,4.3,-188,scene);
+glowBox(30,4.2,0.35,0xfef3c7,80,3.2,-179.8,scene);
+box(35,1.2,17,0xf59e0b,80,8.9,-188,scene);
+for(const ux of [68,80,92]){ awning(ux,3.8,-178.5,7.4,2.0,0xdc2626); }
+canopyTent(64,-172,4.8,4.8);
+solids.push([80,-188,17.5,8.5]);
+sign('أمريكانا بلازا',80,-166,13.5,'#b91c1c','#fde047');
+
+/* ===== الشيخ زايد — 4) مول العرب — بلوك (160, -180) ===== */
+box(58,.24,52,0xe5e7eb,160,.08,-180,scene,false);
+parkingRow(138,-162,13,3.3);
+box(42,9.2,20,0xf8fafc,160,4.6,-190,scene,true,0.55,0.2);
+box(43,1.4,21,0x0369a1,160,9.6,-190,scene);
+for(let mx=-15;mx<=15;mx+=7.5){ glowBox(5.6,5.2,0.35,0x7dd3fc,160+mx,3.8,-179.8,scene); }
+dome(7.5,160,9.6,-190,0x0284c7);
+totemSign(184,-166,['#0369a1','#f59e0b','#16a34a','#dc2626']);
+solids.push([160,-190,21.5,10.5]);
+sign('مول العرب',160,-166,15.5,'#0369a1','#e0f2fe');
+
+/* ===== الشيخ زايد — 5) كمبوند بيفرلي هيلز — بلوك (-160, -180) ===== */
+box(56,.2,52,0x3f6212,-160,.06,-180,scene,false);
+box(6,.24,48,0x475569,-160,.09,-180,scene,false);
+box(56,1.8,0.8,0xfef3c7,-160,0.9,-206,scene);
+box(20,1.8,0.8,0xfef3c7,-178,0.9,-154,scene);
+box(20,1.8,0.8,0xfef3c7,-142,0.9,-154,scene);
+compoundGate(-160,-154,0,0xfef3c7,0x0f766e,'بيفرلي هيلز');
+for(const [dx,dz] of [[-15,-12],[15,-12],[-15,12],[15,12]]){
+  villa(-160+dx,-180+dz,0xf8fafc,0x1e3a8a);
+}
+addPalm(-168,-168); addPalm(-152,-168);
+
+/* ===== حزام الشجر الكثيف على حدود المدينة (Edge Greenbelt) ===== */
+function addShadeTree(x,z,scale=1){
+  cyl(0.28*scale,3.6*scale,0x5c3d22,x,1.8*scale,z,scene,7,false);
+  const cols=[0x166534,0x15803d,0x14532d,0x22c55e];
+  const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5*scale,0),stdMat(rnd(cols),0.9,0));
+  crown.position.set(x,4.4*scale,z); scene.add(crown);
+}
+for(let p=-318; p<=318; p+=11){
+  // حافة الشمال (زايد) وحافة الجنوب (أكتوبر)
+  const scN=0.95+Math.random()*0.45, scS=0.95+Math.random()*0.45;
+  if(Math.random()>0.28) addShadeTree(p,-318-Math.random()*4,scN); else addPalm(p,-318);
+  if(Math.random()>0.28) addShadeTree(p,306+Math.random()*4,scS); else addPalm(p,306);
+  // حافة الشرق وحافة الغرب
+  if(p>=-312 && p<=302){
+    if(Math.random()>0.28) addShadeTree(-306-Math.random()*4,p,0.95+Math.random()*0.45); else addPalm(-306,p);
+    if(Math.random()>0.28) addShadeTree(306+Math.random()*4,p,0.95+Math.random()*0.45); else addPalm(306,p);
+  }
+}
+
+/* ===== عمارات سكنية بتصميم GTA وتيكتشر عالي الدقة (Diffuse + Bump + Emissive) ===== */
+function makeFacadeSet(base, accent, brick=false){
+  const W=512, H=512;
+  const cd=document.createElement('canvas'); cd.width=W; cd.height=H; const gd=cd.getContext('2d');
+  const cb=document.createElement('canvas'); cb.width=W; cb.height=H; const gb=cb.getContext('2d');
+  const ce=document.createElement('canvas'); ce.width=W; ce.height=H; const ge=ce.getContext('2d');
+
+  // Base wall diffuse & bump
+  gd.fillStyle=base; gd.fillRect(0,0,W,H);
+  gb.fillStyle='#a8a8a8'; gb.fillRect(0,0,W,H);
+  ge.fillStyle='#000000'; ge.fillRect(0,0,W,H);
+
+  // Subtle brick or concrete plaster texture
+  if(brick){
+    gd.strokeStyle='rgba(70,40,25,0.16)'; gd.lineWidth=1;
+    gb.strokeStyle='#707070'; gb.lineWidth=1.5;
+    for(let y=0;y<H;y+=16){
+      gd.beginPath(); gd.moveTo(0,y); gd.lineTo(W,y); gd.stroke();
+      gb.beginPath(); gb.moveTo(0,y); gb.lineTo(W,y); gb.stroke();
+      const off=(y/16%2)*18;
+      for(let x=off;x<W;x+=36){
+        gd.beginPath(); gd.moveTo(x,y); gd.lineTo(x,y+16); gd.stroke();
+        gb.beginPath(); gb.moveTo(x,y); gb.lineTo(x,y+16); gb.stroke();
+      }
+    }
+  }
+  // Stucco noise & grime weathering
+  for(let i=0;i<6500;i++){
+    const px=Math.random()*W, py=Math.random()*H, sz=Math.random()*2.6+1;
+    gd.fillStyle=Math.random()>.5?'rgba(255,255,255,0.045)':'rgba(50,35,20,0.065)';
+    gd.fillRect(px,py,sz,sz);
+    gb.fillStyle=Math.random()>.5?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.08)';
+    gb.fillRect(px,py,sz,sz);
+  }
+  // Vertical weathering streaks under ledges
+  for(let i=0;i<18;i++){
+    const sx=Math.random()*W;
+    const gr=gd.createLinearGradient(0,0,0,90+Math.random()*160);
+    gr.addColorStop(0,'rgba(40,30,20,0.16)'); gr.addColorStop(1,'rgba(40,30,20,0)');
+    gd.fillStyle=gr; gd.fillRect(sx,0,8+Math.random()*18,220);
+  }
+
+  // Horizontal concrete slab lines (4 floors per 512px tile)
+  const fH=128;
+  for(let fl=0;fl<4;fl++){
+    const y0=fl*fH;
+    // Floor cornice / ledge shadow
+    gd.fillStyle=accent; gd.fillRect(0,y0,W,9);
+    gd.fillStyle='rgba(0,0,0,0.22)'; gd.fillRect(0,y0+9,W,5);
+    gb.fillStyle='#ffffff'; gb.fillRect(0,y0,W,9);
+    gb.fillStyle='#444444'; gb.fillRect(0,y0+9,W,4);
+
+    // Subtle pilaster columns
+    for(let col=0;col<4;col++){
+      const px=col*128;
+      gd.fillStyle='rgba(255,255,255,0.08)'; gd.fillRect(px,y0+9,8,fH-9);
+      gd.fillStyle='rgba(0,0,0,0.08)'; gd.fillRect(px+120,y0+9,8,fH-9);
+      gb.fillStyle='#cccccc'; gb.fillRect(px,y0+9,7,fH-9);
+    }
+
+    // Recessed windows (4 per floor)
+    for(let col=0;col<4;col++){
+      const wx=col*128+24, wy=y0+28, ww=80, wh=66;
+      // Outer recessed shadow & frame
+      gd.fillStyle='rgba(0,0,0,0.34)'; gd.fillRect(wx-4,wy-4,ww+8,wh+8);
+      gd.fillStyle='#f1f5f9'; gd.fillRect(wx,wy,ww,wh);
+      gb.fillStyle='#303030'; gb.fillRect(wx,wy,ww,wh);
+
+      // Glass interior (gradient sky reflection or warm lit room)
+      const lit=Math.random()<0.44;
+      const gGlass=gd.createLinearGradient(wx,wy,wx+ww,wy+wh);
+      if(lit){
+        const warm=Math.random()>.35?'#ffe29a':'#ffd275';
+        gGlass.addColorStop(0,'#fff3c4'); gGlass.addColorStop(0.55,warm); gGlass.addColorStop(1,'#c27d38');
+        ge.fillStyle=warm; ge.fillRect(wx+4,wy+4,ww-8,wh-8);
+      }else{
+        gGlass.addColorStop(0,'#3b556e'); gGlass.addColorStop(0.45,'#1e293b'); gGlass.addColorStop(1,'#0f172a');
+      }
+      gd.fillStyle=gGlass; gd.fillRect(wx+4,wy+4,ww-8,wh-8);
+
+      // Diagonal glass reflection highlight
+      gd.fillStyle='rgba(255,255,255,0.16)';
+      gd.beginPath(); gd.moveTo(wx+6,wy+6); gd.lineTo(wx+34,wy+6); gd.lineTo(wx+10,wy+wh-6); gd.lineTo(wx+6,wy+wh-6); gd.closePath(); gd.fill();
+
+      // Blinds / curtain hint
+      if(Math.random()<0.55){
+        gd.fillStyle='rgba(255,248,230,0.22)';
+        gd.fillRect(wx+4,wy+4,ww-8,18+Math.random()*14);
+        ge.fillStyle='rgba(0,0,0,0.35)'; ge.fillRect(wx+4,wy+4,ww-8,16);
+      }
+
+      // Window mullions (crossbars)
+      gd.fillStyle='#cbd5e1';
+      gd.fillRect(wx+ww/2-2,wy+4,4,wh-8);
+      gd.fillRect(wx+4,wy+wh*0.58,ww-8,3);
+      ge.fillStyle='#000000';
+      ge.fillRect(wx+ww/2-2,wy+4,4,wh-8);
+      ge.fillRect(wx+4,wy+wh*0.58,ww-8,3);
+
+      // Window sill & AC unit sometimes
+      gd.fillStyle='#d6d3d1'; gd.fillRect(wx-7,wy+wh+2,ww+14,9);
+      gd.fillStyle='rgba(0,0,0,0.22)'; gd.fillRect(wx-7,wy+wh+11,ww+14,5);
+      gb.fillStyle='#ffffff'; gb.fillRect(wx-7,wy+wh+2,ww+14,9);
+
+      if(Math.random()<0.38){
+        const ax=wx+ww+6, ay=wy+wh-22;
+        gd.fillStyle='#e2e8f0'; gd.fillRect(ax,ay,18,16);
+        gd.fillStyle='#334155'; gd.beginPath(); gd.arc(ax+7,ay+8,5.5,0,7); gd.fill();
+        gb.fillStyle='#f0f0f0'; gb.fillRect(ax,ay,18,16);
+      }
+    }
+  }
+
+  const map=new THREE.CanvasTexture(cd); map.wrapS=map.wrapT=THREE.RepeatWrapping; map.anisotropy=MAX_ANISO;
+  const bump=new THREE.CanvasTexture(cb); bump.wrapS=bump.wrapT=THREE.RepeatWrapping; bump.anisotropy=MAX_ANISO;
+  const em=new THREE.CanvasTexture(ce); em.wrapS=em.wrapT=THREE.RepeatWrapping; em.anisotropy=MAX_ANISO;
+  return {map, bump, em, accent};
+}
+
+const SHOP_AWNING_COLS=[0xc2410c,0x0369a1,0x15803d,0xb91c1c,0x7c3aed,0x0f766e,0xd97706];
+function block(x,z,w=12,d=12,minF=3,maxF=6){
+  if(!block.sets){
+    block.sets=[
+      makeFacadeSet('#e7d3b4','#cbb08c',false),
+      makeFacadeSet('#c99474','#9f6f54',true),
+      makeFacadeSet('#dfd7c8','#bfb49e',false),
+      makeFacadeSet('#b9c1c9','#8e9aa6',false),
+      makeFacadeSet('#d8b58f','#b38c64',true),
+      makeFacadeSet('#ebe0cc','#c9bca3',false)
+    ];
+  }
+  const floors=minF+(Math.random()*(maxF-minF+1)|0), h=floors*4.1;
+  const set=rnd(block.sets);
+  const mRep=Math.max(1,Math.round(w/6)), fRep=Math.max(1,floors*0.25);
+  const map=set.map.clone(); map.needsUpdate=true; map.repeat.set(mRep,fRep);
+  const bump=set.bump.clone(); bump.needsUpdate=true; bump.repeat.set(mRep,fRep);
+  const em=set.em.clone(); em.needsUpdate=true; em.repeat.set(mRep,fRep);
+
+  const side=new THREE.MeshStandardMaterial({
+    map, bumpMap:bump, bumpScale:0.12,
+    emissive:new THREE.Color(0xffd27a), emissiveMap:em, emissiveIntensity:0,
+    roughness:0.82, metalness:0.08
+  });
+  nightFacadeMats.push(side);
+  const top=stdMat(0x7d7468,0.95,0.02);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,top,top,side,side]);
+  m.position.set(x,h/2,z); m.castShadow=true; m.receiveShadow=true; scene.add(m);
+
+  // Ground-floor dark plinth + shopfronts on front/back
+  box(w+0.3,3.6,d+0.3,0x27272a,x,1.8,z,scene,true,0.75,0.12);
+  const awCol=rnd(SHOP_AWNING_COLS);
+  for(const sz of [-1,1]){
+    glowBox(w-2.4,2.1,0.18,0xffe7b3,x,1.55,z+sz*(d/2+0.16),scene);
+    awning(x,2.85,z+sz*(d/2+0.85),w-1.4,1.3,awCol);
+  }
+
+  // Horizontal mid-building cornice molding for depth
+  if(floors>=4){
+    const midY=Math.floor(floors/2)*4.1;
+    box(w+0.45,0.38,d+0.45,0xd6d0c4,x,midY,z,scene,false,0.8,0.05);
+  }
+
+  // 3D projecting balconies on front/back
+  if(floors>=3){
+    const balCol=0xdfd8cb;
+    for(let fl=1;fl<floors-1;fl+=2){
+      const by=fl*4.1+0.9;
+      for(const sz of [-1,1]){
+        box(4.2,0.22,1.1,balCol,x-w*0.22,by,z+sz*(d/2+0.55),scene,true,0.85,0.05);
+        box(4.2,0.85,0.14,0x334155,x-w*0.22,by+0.5,z+sz*(d/2+1.04),scene,false,0.5,0.35);
+      }
+    }
+  }
+
+  // Rooftop parapet walls (سور السطوح)
+  box(w+0.4,0.85,0.55,0xb8ae9c,x,h+0.42,z+d/2-0.1,scene,true,0.9,0);
+  box(w+0.4,0.85,0.55,0xb8ae9c,x,h+0.42,z-d/2+0.1,scene,true,0.9,0);
+  box(0.55,0.85,d,0xb8ae9c,x+w/2-0.1,h+0.42,z,scene,true,0.9,0);
+  box(0.55,0.85,d,0xb8ae9c,x-w/2+0.1,h+0.42,z,scene,true,0.9,0);
+
+  // Rooftop props: stairwell penthouse + water tank + satellite dish
+  box(3.2,2.4,3.0,0x94a3b8,x+w*0.2,h+1.2,z-d*0.18,scene,true,0.85,0.05);
+  cyl(0.85,1.65,0x38bdf8,x-w*0.24,h+0.95,z+d*0.18,scene,12,false); // Egyptian rooftop water tank
+  box(1.1,0.75,0.8,0xd1d5db,x-w*0.12,h+0.4,z-d*0.22,scene,false,0.6,0.3); // AC unit
+  const dish=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.12,0.22,12),stdMat(0xf8fafc,0.4,0.3));
+  dish.position.set(x+w*0.18,h+2.85,z-d*0.18); dish.rotation.set(0.6,0.4,0); scene.add(dish);
+
+  solids.push([x,z,w/2+1,d/2+1]);
+}
+function isNearSpecial(x,z){
+  if(ROADS_X.some(r=>Math.abs(x-r)<16)) return true;
+  if(ROADS_Z.some(r=>Math.abs(z-r)<16)) return true;
+  if(specials.some(s=>Math.abs(x-s.cx)<38 && Math.abs(z-s.cz)<38)) return true;
+  return false;
+}
+for(let ix=0;ix<ROADS_X.length-1;ix++){
+  for(let iz=0;iz<ROADS_Z.length-1;iz++){
+    const cx=(ROADS_X[ix]+ROADS_X[ix+1])/2, cz=(ROADS_Z[iz]+ROADS_Z[iz+1])/2;
+    if(specials.some(s=>Math.abs(cx-s.cx)<25 && Math.abs(cz-s.cz)<25)) continue;
+    for(const [dx,dz] of [[-16,-16],[16,-16],[-16,16],[16,16]]){
+      if(!isNearSpecial(cx+dx,cz+dz)) block(cx+dx,cz+dz,13,13,2,5);
+    }
+  }
+}
+
+// نخل على الشوارع الرئيسية
+for(const x of ROADS_X)for(let z=-125;z<=185;z+=36){
+  if(ROADS_Z.some(rz=>Math.abs(z-rz)<14)) continue;
+  addPalm(x+11,z);
+}
+
+/* ===== بني آدمين ماشيين + كلاب بيتحركوا ===== */
+const pedestrians=[];
+function makePedestrian(shirtColor){
+  const g=new THREE.Group();
+  const legL=box(0.22,0.72,0.22,0x1e293b,-0.15,0.36,0,g,true,0.8,0);
+  const legR=box(0.22,0.72,0.22,0x1e293b,0.15,0.36,0,g,true,0.8,0);
+  box(0.56,0.78,0.3,shirtColor,0,1.12,0,g,true,0.75,0);
+  const armL=box(0.18,0.62,0.18,shirtColor,-0.38,1.12,0,g,false,0.75,0);
+  const armR=box(0.18,0.62,0.18,shirtColor,0.38,1.12,0,g,false,0.75,0);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,8),stdMat(0xc68a5e,0.75,0));
+  head.position.set(0,1.72,0); g.add(head);
+  return {g,legL,legR,armL,armR};
+}
+const shirtCols=[0xe11d48,0x0284c7,0x16a34a,0xf59e0b,0x7c3aed,0xf8fafc,0x0f766e];
+for(let i=0;i<32;i++){
+  const ped=makePedestrian(shirtCols[i%shirtCols.length]);
+  const vert=i%2===0, rx=ROADS_X[i%ROADS_X.length], rz=ROADS_Z[i%ROADS_Z.length], side=(i%4<2)?1:-1;
+  scene.add(ped.g);
+  pedestrians.push({ped,vert,rx,rz,side,dir:side,p:Math.random()*220-110,speed:1.4+Math.random()*1.2,phase:Math.random()*6});
+}
+
+const dogs=[];
+function makeDog(furColor){
+  const g=new THREE.Group();
+  box(0.38,0.32,0.78,furColor,0,0.42,0,g,true,0.9,0);
+  box(0.28,0.28,0.3,furColor,0,0.62,0.42,g,true,0.9,0);
+  box(0.14,0.12,0.18,0x1f2937,0,0.56,0.6,g,false);
+  box(0.08,0.16,0.08,furColor,-0.1,0.78,0.42,g,false);
+  box(0.08,0.16,0.08,furColor,0.1,0.78,0.42,g,false);
+  const tail=box(0.07,0.32,0.07,furColor,0,0.62,-0.42,g,false); tail.rotation.x=-0.5;
+  const l1=box(0.1,0.28,0.1,furColor,-0.12,0.14,0.26,g,false);
+  const l2=box(0.1,0.28,0.1,furColor,0.12,0.14,0.26,g,false);
+  const l3=box(0.1,0.28,0.1,furColor,-0.12,0.14,-0.26,g,false);
+  const l4=box(0.1,0.28,0.1,furColor,0.12,0.14,-0.26,g,false);
+  return {g,tail,l1,l2,l3,l4};
+}
+const furCols=[0xb45309,0xd6d3d1,0x78350f,0x1f2937,0xd97706];
+for(let i=0;i<14;i++){
+  const dog=makeDog(furCols[i%furCols.length]);
+  const vert=i%2===0, rx=ROADS_X[(i+1)%ROADS_X.length], rz=ROADS_Z[i%ROADS_Z.length], side=(i%2===0)?1:-1;
+  scene.add(dog.g);
+  dogs.push({dog,vert,rx,rz,side,dir:side,p:Math.random()*200-100,speed:2.8+Math.random()*1.6,phase:Math.random()*6});
+}
+
+const shops=[
+  {n:'مطعم دايموند مول',x:0,z:12},
+  {n:'كشري الحصري',x:80,z:60},
+  {n:'فود كورت فاميلي مول',x:80,z:14},
+  {n:'برجر شارع الأكيلة (دولفين)',x:80,z:-74},
+  {n:'مشويات نادي أكتوبر',x:160,z:24},
+  {n:'سوبر ماركت هايبر وان',x:0,z:-74},
+  {n:'شاورما غرب سوميد',x:-80,z:-68},
+  {n:'كافيه أركان بلازا (زايد)',x:0,z:-154},
+  {n:'سوشي أمريكانا بلازا (زايد)',x:80,z:-154},
+  {n:'برجر زيد بارك',x:-80,z:-154},
+  {n:'فود كورت مول العرب',x:160,z:-154}
+];
+shops.forEach(s=>{box(3.2,3.8,3.2,0x0f766e,s.x,1.9,s.z);box(3.6,0.5,3.6,0xfacc15,s.x,4,s.z);});
+
+const homes=[
+  {n:'غرب سوميد (بوابة 1)',x:-80,z:-66},
+  {n:'غرب سوميد (بوابة 2)',x:-160,z:-66},
+  {n:'كمبوند الخمايل (البوابة)',x:160,z:48},
+  {n:'بجوار مسجد الشرطة',x:160,z:-72},
+  {n:'الحي السابع',x:-80,z:80},
+  {n:'الحي الثامن',x:-160,z:80},
+  {n:'خلف جامع الحصري',x:40,z:120},
+  {n:'ميدان فاميلي مول',x:40,z:10},
+  {n:'كمبوند بيفرلي هيلز (زايد)',x:-160,z:-148},
+  {n:'ميدان زيد بارك (زايد)',x:-80,z:-148},
+  {n:'بجوار أركان بلازا',x:0,z:-148},
+  {n:'بوابة مول العرب',x:160,z:-148}
+];
+
+function getAreaName(x,z){
+  if(Math.hypot(x-40,z-40)<32) return 'ميدان الحصري';
+  if(Math.hypot(x-80,z-80)<36) return 'جامع الحصري';
+  if(Math.hypot(x-0,z+10)<34) return 'دايموند مول';
+  if(Math.hypot(x-80,z+10)<36) return 'فاميلي مول';
+  if(Math.hypot(x-160,z+10)<38) return 'نادي 6 أكتوبر';
+  if(Math.hypot(x-80,z+100)<36) return 'دولفين مول';
+  if(Math.hypot(x-0,z+100)<36) return 'هايبر وان';
+  if(Math.hypot(x+80,z+100)<36) return 'غرب سوميد (1)';
+  if(Math.hypot(x+160,z+100)<36) return 'غرب سوميد (2)';
+  if(Math.hypot(x-160,z+100)<36) return 'مسجد الشرطة';
+  if(Math.hypot(x-160,z-80)<38) return 'كمبوند الخمايل';
+  if(Math.abs(z+60)<12) return 'محور 26 يوليو';
+  if(Math.hypot(x+80,z+180)<40) return 'زيد بارك (الشيخ زايد)';
+  if(Math.hypot(x-0,z+180)<40) return 'أركان بلازا (زايد)';
+  if(Math.hypot(x-80,z+180)<40) return 'أمريكانا بلازا (زايد)';
+  if(Math.hypot(x-160,z+180)<44) return 'مول العرب (زايد)';
+  if(Math.hypot(x+160,z+180)<42) return 'بيفرلي هيلز (زايد)';
+  if(z<-140) return 'الشيخ زايد';
+  if(Math.abs(z-40)<12) return 'المحور المركزي';
+  return 'مدينة 6 أكتوبر';
+}
+
+/* ===== المركبات والموتوسيكل ===== */
+function wheel(p,r,x,z){cyl(r,.3,0x171717,x,r,z,p,14).rotation.z=Math.PI/2;cyl(r*.52,.33,0xd1d5db,x,r,z,p,10).rotation.z=Math.PI/2;}
+function moto(color,delivery){
+  const g=new THREE.Group();
+  wheel(g,.5,0,1.1);wheel(g,.5,0,-1);
+  box(.45,.4,1.4,0x27272a,0,.7,0,g,true,0.4,0.4);
+  box(.62,.45,.75,color,0,1.15,.35,g,true,0.28,0.55);
+  box(.5,.2,1.2,0x111827,0,1.1,-.5,g);
+  box(.14,1,.14,0xd1d5db,0,.95,1,g,true,0.25,0.8).rotation.x=-.4;
+  box(1.15,.1,.1,0x111111,0,1.55,.8,g);
+  box(.36,.3,.2,0xfff7c2,0,1.35,1.05,g,false,0.1,0.1);
+  box(.16,.16,1.1,0x9ca3af,.35,.55,-.7,g,true,0.2,0.85);
+  box(.6,1,.4,0x1e293b,0,1.8,-.1,g);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),stdMat(0xc68a5e,0.7,0));head.position.set(0,2.55,0);head.castShadow=true;g.add(head);
+  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.32,12,9,0,Math.PI*2,0,Math.PI*0.62),stdMat(delivery?0xfacc15:0x1f2937,0.25,0.35));helmet.position.set(0,2.6,0);helmet.castShadow=true;g.add(helmet);
+  if(delivery){box(1.02,.92,.82,0x14b8a6,0,1.65,-1.05,g,true,0.35,0.15);box(.9,.16,.05,0xffffff,0,1.7,-1.47,g,false,0.4,0);}
+  return g;
+}
+function car(color,len,cab){
+  const g=new THREE.Group();
+  box(2.02,.72,len,color,0,.8,0,g,true,0.28,0.5);
+  box(1.8,.68,cab,color,0,1.72,-.2,g,true,0.28,0.5);
+  box(1.86,.44,cab-.4,0x1e293b,0,1.72,-.2,g,false,0.12,0.65);
+  box(1.7,.44,cab+.06,0x1e293b,0,1.72,-.2,g,false,0.12,0.65);
+  for(const z of [len/2-.72,-len/2+.72])for(const x of [-.96,.96])wheel(g,.44,x,z);
+  for(const x of [-.65,.65]){
+    const hl=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.1),new THREE.MeshStandardMaterial({color:0xfff7c2,emissive:0xfff4c2,emissiveIntensity:1.5}));
+    hl.position.set(x,.95,len/2); g.add(hl);
+    const tl=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.1),new THREE.MeshStandardMaterial({color:0xef4444,emissive:0xef4444,emissiveIntensity:1.3}));
+    tl.position.set(x,.95,-len/2); g.add(tl);
+  }
+  return g;
+}
+
+const bike=moto(0xb91c1c,true);scene.add(bike);
+const bikeBeam=new THREE.SpotLight(0xfff4c2,0,36,Math.PI/5,0.6,1.2);
+bikeBeam.position.set(0,1.5,1.1);
+bikeBeam.target.position.set(0,0,15);
+bike.add(bikeBeam); bike.add(bikeBeam.target);
+
+const bikeFlame=new THREE.Mesh(new THREE.ConeGeometry(.14,.7,8),new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:.9}));
+bikeFlame.rotation.x=-Math.PI/2;bikeFlame.position.set(.38,.62,-1.72);bikeFlame.visible=false;bike.add(bikeFlame);
+const bikeLed=new THREE.Mesh(new THREE.BoxGeometry(.95,.08,1.7),new THREE.MeshBasicMaterial({color:0x22d3ee}));
+bikeLed.position.set(0,.34,0);bikeLed.visible=false;bike.add(bikeLed);
+const bikeVisor=new THREE.Mesh(new THREE.BoxGeometry(.58,.45,.08),new THREE.MeshStandardMaterial({color:0x7dd3fc,transparent:true,opacity:.55,roughness:.1}));
+bikeVisor.position.set(0,1.55,.82);bikeVisor.rotation.x=-.35;bikeVisor.visible=false;bike.add(bikeVisor);
+const bikeTwinPipe=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,1.2,10),stdMat(0xe2e8f0,.22,.9));
+bikeTwinPipe.rotation.x=Math.PI/2;bikeTwinPipe.position.set(-.38,.62,-1.0);bikeTwinPipe.visible=false;bike.add(bikeTwinPipe);
+
+function applyGarageToBike(){
+  const spec=currentBikeSpec(), ex=currentExhaustSpec();
+  bike.scale.setScalar(spec.scale);
+  bike.traverse(ch=>{
+    if(!ch.isMesh||!ch.material)return;
+    const g=ch.geometry&&ch.geometry.parameters;
+    if(g&&Math.abs(g.width-.62)<.05&&Math.abs(g.height-.45)<.05)ch.material.color.setHex(garage.colorNum);
+    if(g&&Math.abs(g.radiusTop-.28)<.05&&g.openEnded)ch.material.color.setHex(garage.goldRims?0xfacc15:0xd1d5db);
+    if(g&&Math.abs(g.width-1.02)<.05&&Math.abs(g.height-.92)<.05)ch.visible=!!garage.bigBox;
+  });
+  bikeLed.visible=!!garage.led;
+  bikeVisor.visible=!!garage.visor;
+  bikeTwinPipe.visible=(ex.id==='twin'||ex.id==='titanium');
+}
+applyGarageToBike();
+
+
+const navArrow=new THREE.Group();
+const arrowShaft=new THREE.Mesh(new THREE.ConeGeometry(0.45,1.2,4),new THREE.MeshBasicMaterial({color:0xfacc15}));
+arrowShaft.rotation.x=Math.PI/2;
+navArrow.add(arrowShaft);
+navArrow.visible=false;scene.add(navArrow);
+
+const ring=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,18,24,1,true),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.38,side:THREE.DoubleSide}));
+ring.visible=false;scene.add(ring);
+
+const cars=[];
+const models=[()=>car(0xd1d5db,4.2,2.2),()=>car(0x991b1b,3.8,2),()=>car(0xf8fafc,4.5,2.4),()=>car(0x0f172a,4.3,2.2),()=>moto(0x111827),()=>moto(0x2563eb)];
+for(let i=0;i<32;i++){
+  const m=models[i%models.length]();scene.add(m);
+  const vert=i%2===0;
+  const lane=vert ? ROADS_X[i%ROADS_X.length]+3 : ROADS_Z[i%ROADS_Z.length]+3;
+  const dir=(i%4<2)?1:-1;
+  cars.push({m,vert,lane,dir,p:Math.random()*320-160,v:(10+Math.random()*9)*dir});
+}
+
+let gameStarted=false, prevScreen='menu', startDist=1;
+let streak=0,state='offer',order,time=0,msg='',msgT=0,speed=0,ang=0,flat=0,hitT=0,lastGroundH=0,bikeY=0,bikePitch=0;
+bike.position.set(40,0,22);
+const say=t=>{msg=t;msgT=3.4};
+
+function showGameUI(show){
+  $('hud').style.display=show?'block':'none';
+  $('left').style.display=show?'flex':'none';
+  $('nav-banner').style.display=show?'flex':'none';
+  $('speedo-wrap').style.display=show?'flex':'none';
+  $('pad-l').style.display=show?'flex':'none';
+  $('pad-r').style.display=show?'flex':'none';
+}
+
+function syncSettingsUI(){
+  $('vol-slider').value=Math.round(settings.volume*100);
+  $('vol-label').textContent=Math.round(settings.volume*100)+'%';
+  $('chk-sfx').checked=settings.sfx;
+  $('chk-engine').checked=settings.engine;
+  $('chk-music').checked=settings.music;
+  $('chk-fpv').checked=settings.fpv;
+  $('btn-cam').textContent=settings.fpv?'👁 1st (C)':'📷 3rd (C)';
+  $('btn-cam').classList.toggle('active',settings.fpv);
+  $('btn-music').textContent=settings.music?'🎵 مهرجان: شغّال':'🎵 مهرجان: مقفول';
+  $('btn-music').classList.toggle('active',settings.music);
+  if(masterGain) masterGain.gain.value=settings.volume;
+  applyQuality();
+  applyTimeModeUI();
+}
+
+function toggleCamera(){settings.fpv=!settings.fpv;saveSettings();syncSettingsUI();}
+
+
+function renderGarageUI(msgText=''){
+  $('garage-money').textContent='💰 '+save.money+' ج';
+  $('garage-feedback').textContent=msgText;
+  const bWrap=$('garage-bikes');bWrap.innerHTML='';
+  BIKE_MODELS.forEach(b=>{
+    const owned=garage.ownedBikes.includes(b.id),active=garage.bikeId===b.id;
+    const row=document.createElement('div');row.className='garage-item'+(active?' selected':'');
+    row.innerHTML=`<div><b>${b.name}</b><div class="g-tag">سرعة ${b.maxSpeed} • +${b.bonusPay} ج/أوردر</div></div>`;
+    const btn=document.createElement('button');
+    if(active){btn.className='g-btn done';btn.textContent='راكبه';}
+    else if(owned){btn.className='g-btn';btn.textContent='اختيار';btn.onclick=()=>{garage.bikeId=b.id;garage.colorNum=b.bodyCol;saveGarage();applyGarageToBike();renderGarageUI('تم تبديل الموتوسيكل إلى '+b.name);};}
+    else{btn.className='g-btn gold';btn.textContent='شراء '+b.price+' ج';btn.onclick=()=>{
+      if(save.money<b.price){renderGarageUI('رصيدك لا يكفي لشراء '+b.name);return;}
+      save.money-=b.price;garage.ownedBikes.push(b.id);garage.bikeId=b.id;garage.colorNum=b.bodyCol;
+      store();saveGarage();applyGarageToBike();renderGarageUI('مبروك! اشتريت '+b.name);
+    };}
+    row.appendChild(btn);bWrap.appendChild(row);
+  });
+  const cWrap=$('garage-colors');cWrap.innerHTML='';
+  BIKE_COLORS.forEach(col=>{
+    const sw=document.createElement('div');sw.className='swatch'+(garage.colorNum===col.num?' active':'');
+    sw.style.background=col.hex;
+    sw.onclick=()=>{garage.colorNum=col.num;saveGarage();applyGarageToBike();renderGarageUI('تم تغيير لون الموتوسيكل');};
+    cWrap.appendChild(sw);
+  });
+  const eWrap=$('garage-exhausts');eWrap.innerHTML='';
+  EXHAUST_TYPES.forEach(ex=>{
+    const owned=garage.ownedExhausts.includes(ex.id),active=garage.exhaustId===ex.id;
+    const row=document.createElement('div');row.className='garage-item'+(active?' selected':'');
+    row.innerHTML=`<div><b>${ex.name}</b><div class="g-tag">${ex.flame?'لهب + صوت رياضي':'صوت قياسي'}</div></div>`;
+    const btn=document.createElement('button');
+    if(active){btn.className='g-btn done';btn.textContent='راكب';}
+    else if(owned){btn.className='g-btn';btn.textContent='تركيب';btn.onclick=()=>{garage.exhaustId=ex.id;saveGarage();applyGarageToBike();renderGarageUI('تم تركيب '+ex.name);};}
+    else{btn.className='g-btn gold';btn.textContent='شراء '+ex.price+' ج';btn.onclick=()=>{
+      if(save.money<ex.price){renderGarageUI('رصيدك لا يكفي لشراء '+ex.name);return;}
+      save.money-=ex.price;garage.ownedExhausts.push(ex.id);garage.exhaustId=ex.id;
+      store();saveGarage();applyGarageToBike();renderGarageUI('تم شراء وتركيب '+ex.name);
+    };}
+    row.appendChild(btn);eWrap.appendChild(row);
+  });
+  $('mod-led').checked=!!garage.led;$('mod-visor').checked=!!garage.visor;$('mod-box').checked=!!garage.bigBox;$('mod-rims').checked=!!garage.goldRims;
+}
+function openGarage(from){
+  initAudio();prevScreen=from;
+  $('menu-screen').style.display='none';$('settings-screen').style.display='none';$('garage-screen').style.display='flex';
+  renderGarageUI();
+}
+$('btn-open-garage').onclick=()=>openGarage('menu');
+$('btn-hud-garage').onclick=()=>openGarage('game');
+$('btn-close-garage').onclick=()=>{$('garage-screen').style.display='none';if(prevScreen==='menu'&&!gameStarted)$('menu-screen').style.display='flex';};
+$('mod-led').onchange=e=>{garage.led=e.target.checked;saveGarage();applyGarageToBike();};
+$('mod-visor').onchange=e=>{garage.visor=e.target.checked;saveGarage();applyGarageToBike();};
+$('mod-box').onchange=e=>{garage.bigBox=e.target.checked;saveGarage();applyGarageToBike();};
+$('mod-rims').onchange=e=>{garage.goldRims=e.target.checked;saveGarage();applyGarageToBike();};
+
+$('btn-play').onclick=()=>{initAudio();gameStarted=true;$('menu-screen').style.display='none';$('settings-screen').style.display='none';showGameUI(true);if(settings.music)startBeat();};
+$('btn-open-settings').onclick=()=>{initAudio();prevScreen='menu';$('menu-screen').style.display='none';$('settings-screen').style.display='flex';};
+$('btn-hud-settings').onclick=()=>{initAudio();prevScreen='game';$('settings-screen').style.display='flex';};
+$('btn-close-settings').onclick=()=>{$('settings-screen').style.display='none';if(prevScreen==='menu'&&!gameStarted)$('menu-screen').style.display='flex';};
+document.querySelectorAll('#qual-group .seg-btn').forEach(b=>{b.onclick=()=>{settings.qual=Number(b.dataset.q);saveSettings();syncSettingsUI();};});
+document.querySelectorAll('#time-group .seg-btn').forEach(b=>{b.onclick=()=>{settings.timeMode=b.dataset.t;saveSettings();applyTimeModeUI();};});
+$('vol-slider').oninput=e=>{settings.volume=Number(e.target.value)/100;$('vol-label').textContent=e.target.value+'%';if(masterGain)masterGain.gain.value=settings.volume;saveSettings();};
+$('chk-sfx').onchange=e=>{settings.sfx=e.target.checked;if(streetAmbGain)streetAmbGain.gain.value=settings.sfx?0.09:0;saveSettings();};
+$('chk-engine').onchange=e=>{settings.engine=e.target.checked;if(!settings.engine&&engineGain)engineGain.gain.value=0;saveSettings();};
+$('chk-music').onchange=e=>{initAudio();settings.music=e.target.checked;saveSettings();syncSettingsUI();if(settings.music)startBeat();};
+$('chk-fpv').onchange=e=>{settings.fpv=e.target.checked;saveSettings();syncSettingsUI();};
+$('btn-cam').onclick=toggleCamera;
+$('btn-time').onclick=cycleTimeMode;
+$('btn-test-horn').onclick=()=>playHorn(true);
+$('btn-music').onclick=()=>{initAudio();settings.music=!settings.music;saveSettings();syncSettingsUI();if(settings.music)startBeat();};
+$('btn-horn').onpointerdown=e=>{e.stopPropagation();playHorn();};
+
+function newOrder(){
+  const s=rnd(shops),h=rnd(homes),d=Math.abs(s.x-h.x)+Math.abs(s.z-h.z);
+  order={s,h,pay:30+(d/6|0)+level()*4+currentBikeSpec().bonusPay,limit:Math.round(d/14+20-Math.min(level(),6)*.7)};
+  state='offer';ring.visible=false;navArrow.visible=false;phone();
+}
+function phone(){
+  const p=$('phone');
+  if(state==='offer'){
+    p.innerHTML='📱 أوردر جديد<br><b>'+order.s.n+'</b><br>← '+order.h.n+'<br>الأجرة: '+order.pay+' ج<br><button class="act" id="ok">اقبل</button> <button class="act sec" id="no">ارفض</button>';
+    $('ok').onclick=()=>{
+      initAudio();state='pick';
+      const dist=Math.hypot(order.s.x-bike.position.x,order.s.z-bike.position.z);
+      startDist=Math.max(10,dist);
+      time=Math.round(dist/11+22);
+      ring.visible=true;ring.position.set(order.s.x,9,order.s.z);
+      playTone(620,.08,'triangle',.1);phone();
+    };
+    $('no').onclick=newOrder;
+  }else{
+    p.innerHTML=(state==='pick'?'🍔 استلم من <b>'+order.s.n+'</b>':'🏠 وصّل إلى <b>'+order.h.n+'</b>')+'<div id="nav-hint">⏱ <span id="t"></span></div>';
+  }
+}
+function arrive(){
+  if(state==='pick'){
+    state='drop';time=order.limit;ring.position.set(order.h.x,9,order.h.z);
+    startDist=Math.max(10,Math.hypot(order.h.x-bike.position.x,order.h.z-bike.position.z));
+    playTone(720,.1,'triangle',.12);say('استلمت الأوردر! اتبع السهم');phone();
+  }else{
+    const tip=Math.round(order.pay*.5*Math.max(0,time/order.limit));
+    streak++;save.money+=order.pay+tip+(streak-1)*5;save.xp+=40;store();playCash();
+    say('وصلت! '+order.pay+' ج + تيبس '+tip+' ج + سلسلة '+(streak-1)*5+' ج');newOrder();
+  }
+}
+function store(){try{localStorage.setItem('awamrak',JSON.stringify(save))}catch(e){}}
+
+const key={},names={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+addEventListener('keydown',e=>{
+  if(names[e.code]){key[names[e.code]]=1;e.preventDefault();}
+  if(e.code==='KeyH') playHorn();
+  if(e.code==='KeyC') toggleCamera();
+  if(e.code==='KeyL') cycleTimeMode();
+  if(e.code==='KeyG') openGarage(gameStarted?'game':'menu');
+});
+addEventListener('keyup',e=>{if(names[e.code])key[names[e.code]]=0;});
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>{initAudio();key[b.dataset.k]=1};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>key[b.dataset.k]=0});
+
+const spCtx=$('speedo-canvas').getContext('2d');
+function drawSpeedo(spd){
+  const W=232,H=232,cx=W/2,cy=H/2,r=96;
+  const kmh=Math.round(Math.abs(spd)*4.2);
+  const gear=kmh<2?'N':kmh<24?'D1':kmh<45?'D2':kmh<68?'D3':kmh<92?'D4':'D5';
+  const frac=Math.min(1,kmh/120);
+  spCtx.clearRect(0,0,W,H);
+  spCtx.beginPath();spCtx.arc(cx,cy,r+8,0,Math.PI*2);
+  spCtx.fillStyle='rgba(15,23,42,0.82)';spCtx.fill();
+  spCtx.lineWidth=3;spCtx.strokeStyle='rgba(255,255,255,0.2)';spCtx.stroke();
+  const a0=Math.PI*0.75, a1=Math.PI*2.25;
+  spCtx.beginPath();spCtx.arc(cx,cy,r-6,a0,a1);
+  spCtx.lineWidth=14;spCtx.lineCap='round';spCtx.strokeStyle='rgba(255,255,255,0.14)';spCtx.stroke();
+  const gr=spCtx.createLinearGradient(0,H,W,0);
+  gr.addColorStop(0,'#22d3ee');gr.addColorStop(0.6,'#facc15');gr.addColorStop(1,'#ef4444');
+  spCtx.beginPath();spCtx.arc(cx,cy,r-6,a0,a0+(a1-a0)*frac);
+  spCtx.lineWidth=14;spCtx.lineCap='round';spCtx.strokeStyle=gr;spCtx.stroke();
+  spCtx.fillStyle='#facc15';spCtx.font='900 34px Tahoma';spCtx.textAlign='center';spCtx.fillText(gear,cx,cy-18);
+  spCtx.fillStyle='#fff';spCtx.font='900 50px Tahoma';spCtx.fillText(kmh,cx,cy+30);
+  spCtx.fillStyle='#cbd5e1';spCtx.font='700 20px Tahoma';spCtx.fillText('كم/س',cx,cy+58);
+}
+
+const mapCtx=$('map').getContext('2d'), bigMapCtx=$('big-map').getContext('2d');
+let bigOpen=false;
+$('map-wrap').onclick=()=>{bigOpen=true;$('map-modal').classList.add('open');drawBigMap();};
+$('close-map').onclick=()=>{bigOpen=false;$('map-modal').classList.remove('open');};
+function nearestRoadX(x){return ROADS_X.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);}
+function nearestRoadZ(z){return ROADS_Z.reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a);}
+
+function drawMiniMap(p,ang){
+  const W=220,H=220,cx=W/2,cy=H/2,scale=0.58;
+  mapCtx.clearRect(0,0,W,H);
+  mapCtx.fillStyle='#e5e7eb';mapCtx.fillRect(0,0,W,H);
+  mapCtx.save();mapCtx.translate(cx,cy);mapCtx.rotate(ang+Math.PI);
+  const tx=x=>(x-p.x)*scale, tz=z=>(z-p.z)*scale;
+  mapCtx.strokeStyle='#94a3b8';mapCtx.lineCap='round';
+  ROADS_X.forEach(x=>{mapCtx.lineWidth=(x===40)?12:8;mapCtx.beginPath();mapCtx.moveTo(tx(x),tz(-310));mapCtx.lineTo(tx(x),tz(290));mapCtx.stroke();});
+  ROADS_Z.forEach(z=>{mapCtx.lineWidth=(z===-60||z===40)?13:8;mapCtx.beginPath();mapCtx.moveTo(tx(-290),tz(z));mapCtx.lineTo(tx(290),tz(z));mapCtx.stroke();});
+  if(ring.visible){
+    const gx=ring.position.x, gz=ring.position.z;
+    const rx=nearestRoadX(p.x), rz=nearestRoadZ(gz);
+    mapCtx.strokeStyle='#2563eb';mapCtx.lineWidth=6;
+    mapCtx.beginPath();
+    mapCtx.moveTo(tx(p.x),tz(p.z));mapCtx.lineTo(tx(rx),tz(p.z));mapCtx.lineTo(tx(rx),tz(rz));mapCtx.lineTo(tx(gx),tz(rz));mapCtx.lineTo(tx(gx),tz(gz));
+    mapCtx.stroke();
+    mapCtx.fillStyle='#dc2626';mapCtx.beginPath();mapCtx.arc(tx(gx),tz(gz),9,0,Math.PI*2);mapCtx.fill();
+    mapCtx.strokeStyle='#fff';mapCtx.lineWidth=2.5;mapCtx.stroke();
+  }
+  mapCtx.restore();
+  // Soft directional cone pointing forward (UP)
+  mapCtx.fillStyle='rgba(56,189,248,0.22)';
+  mapCtx.beginPath();mapCtx.moveTo(cx,cy);mapCtx.lineTo(cx-18,cy-34);mapCtx.lineTo(cx+18,cy-34);mapCtx.closePath();mapCtx.fill();
+  mapCtx.fillStyle='#0284c7';mapCtx.strokeStyle='#fff';mapCtx.lineWidth=2.5;
+  mapCtx.beginPath();mapCtx.moveTo(cx,cy-15);mapCtx.lineTo(cx+10,cy+11);mapCtx.lineTo(cx,cy+5);mapCtx.lineTo(cx-10,cy+11);mapCtx.closePath();mapCtx.fill();mapCtx.stroke();
+  const area=getAreaName(p.x,p.z);
+  $('map-foot').textContent=area;
+  if(ring.visible){
+    const dist=Math.round(Math.hypot(ring.position.x-p.x,ring.position.z-p.z));
+    $('nav-pill').textContent='↑ '+dist+' م';
+    $('nav-banner-title').textContent=(state==='pick'?'استلم: '+order.s.n:'توصيل: '+order.h.n);
+    $('nav-banner-dist').textContent='بعد '+dist+' م';
+    $('nav-prog-fill').style.width=Math.max(5,Math.min(100,(1-dist/startDist)*100))+'%';
+  }else{
+    $('nav-pill').textContent='↑ حر';
+    $('nav-banner-title').textContent='اقبل أوردر من الهاتف';
+    $('nav-banner-dist').textContent=area;
+    $('nav-prog-fill').style.width='10%';
+  }
+}
+function drawBigMap(){
+  if(!bigOpen) return;
+  const W=520,H=520,pad=32;
+  const mx=x=>pad+(x+305)/610*(W-pad*2), mz=z=>pad+(z+315)/615*(H-pad*2);
+  bigMapCtx.fillStyle='#0f172a';bigMapCtx.fillRect(0,0,W,H);
+  bigMapCtx.strokeStyle='#475569';
+  ROADS_X.forEach(x=>{bigMapCtx.lineWidth=(x===40)?8:5;bigMapCtx.beginPath();bigMapCtx.moveTo(mx(x),mz(-305));bigMapCtx.lineTo(mx(x),mz(285));bigMapCtx.stroke();});
+  ROADS_Z.forEach(z=>{bigMapCtx.lineWidth=(z===-220||z===-140||z===-60||z===40)?9:5;bigMapCtx.beginPath();bigMapCtx.moveTo(mx(-285),mz(z));bigMapCtx.lineTo(mx(285),mz(z));bigMapCtx.stroke();});
+  if(ring.visible){
+    bigMapCtx.strokeStyle='#22d3ee';bigMapCtx.lineWidth=4;bigMapCtx.setLineDash([8,6]);
+    bigMapCtx.beginPath();bigMapCtx.moveTo(mx(bike.position.x),mz(bike.position.z));bigMapCtx.lineTo(mx(ring.position.x),mz(ring.position.z));bigMapCtx.stroke();
+    bigMapCtx.setLineDash([]);
+    bigMapCtx.fillStyle='#facc15';bigMapCtx.beginPath();bigMapCtx.arc(mx(ring.position.x),mz(ring.position.z),10,0,7);bigMapCtx.fill();
+  }
+  const labels=[
+    [80,80,'جامع الحصري','#5eead4'],[0,-10,'دايموند مول','#7dd3fc'],[80,-10,'فاميلي مول','#fdba74'],
+    [160,-10,'نادي 6 أكتوبر','#93c5fd'],[80,-100,'دولفين مول','#bae6fd'],[0,-100,'هايبر وان','#fdba74'],
+    [-80,-100,'غرب سوميد 1','#86efac'],[-160,-100,'غرب سوميد 2','#86efac'],
+    [160,-100,'مسجد الشرطة','#cbd5e1'],[160,80,'كمبوند الخمايل','#bef264'],
+    [-80,-180,'زيد بارك','#4ade80'],[0,-180,'أركان بلازا','#5eead4'],
+    [80,-180,'أمريكانا بلازا','#fca5a5'],[160,-180,'مول العرب','#7dd3fc'],
+    [-160,-180,'بيفرلي هيلز','#bef264']
+  ];
+  bigMapCtx.font='bold 13px Tahoma';bigMapCtx.textAlign='center';
+  labels.forEach(([x,z,t,c])=>{bigMapCtx.fillStyle=c;bigMapCtx.beginPath();bigMapCtx.arc(mx(x),mz(z),6,0,7);bigMapCtx.fill();bigMapCtx.fillStyle='#fff';bigMapCtx.fillText(t,mx(x),mz(z)-10);});
+  bigMapCtx.save();
+  bigMapCtx.translate(mx(bike.position.x),mz(bike.position.z));
+  bigMapCtx.rotate(-ang+Math.PI);
+  bigMapCtx.fillStyle='#0284c7';bigMapCtx.strokeStyle='#fff';bigMapCtx.lineWidth=2.5;
+  bigMapCtx.beginPath();bigMapCtx.moveTo(0,-13);bigMapCtx.lineTo(9,9);bigMapCtx.lineTo(0,4);bigMapCtx.lineTo(-9,9);bigMapCtx.closePath();
+  bigMapCtx.fill();bigMapCtx.stroke();
+  bigMapCtx.restore();
+}
+
+let last=performance.now(), camShake=0, bikeLean=0, orbitAng=0, lastHudHtml='', lastHudDraw=0, lastBigMapDraw=0, autoTimeAccum=0;
+syncSettingsUI();
+newOrder();
+
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+
+  // في الوضع التلقائي: اليوم الكامل يدور كل ~3 دقايق لعب (تحديث بصري كل ~0.25 ثانية لتخفيف الضغط)
+  if(settings.timeMode==='auto' && gameStarted){
+    clockT=(clockT + dt/180)%1;
+    autoTimeAccum+=dt;
+    if(autoTimeAccum>=0.25){autoTimeAccum=0;updateTimeVisuals(clockT, false);}
+  }
+
+  if(typeof ferrisGroup!=='undefined') ferrisGroup.rotation.z += dt*0.24;
+
+  for(const c of cars){
+    c.p+=c.v*dt;
+    if(c.vert){
+      if(c.p>285)c.p=-300; if(c.p<-300)c.p=285;
+      c.m.position.set(c.lane,0,c.p); c.m.rotation.y=c.dir>0?0:Math.PI;
+    }else{
+      if(c.p>285)c.p=-285; if(c.p<-285)c.p=285;
+      c.m.position.set(c.p,0,c.lane); c.m.rotation.y=c.dir>0?Math.PI/2:-Math.PI/2;
+    }
+    if(gameStarted && hitT<=0 && c.m.position.distanceTo(bike.position)<2.5){
+      hitT=2.2;speed=-5;camShake=1;
+      const loss=Math.min(save.money,10);save.money-=loss;store();
+      const _dx=c.m.position.x-bike.position.x,_dz=c.m.position.z-bike.position.z,_pan=Math.cos(ang)*_dx-Math.sin(ang)*_dz;
+      playCrashFX(_pan*0.35);say('خبطت عربية! خسرت '+loss+' ج');
+    }
+  }
+
+  for(const u of pedestrians){
+    u.p+=u.dir*u.speed*dt;
+    if(u.p>170) u.dir=-1; if(u.p<-125) u.dir=1;
+    u.phase+=dt*u.speed*4.5;
+    const swing=Math.sin(u.phase)*0.45;
+    u.ped.legL.rotation.x=swing; u.ped.legR.rotation.x=-swing;
+    u.ped.armL.rotation.x=-swing*0.7; u.ped.armR.rotation.x=swing*0.7;
+    if(u.vert){
+      const rw=(u.rx===40)?16:12;
+      u.ped.g.position.set(u.rx+u.side*(rw/2+1.2), CURB_H, u.p);
+      u.ped.g.rotation.y=u.dir>0?0:Math.PI;
+    }else{
+      const rw=(u.rz===-60||u.rz===40)?16:12;
+      u.ped.g.position.set(u.p, CURB_H, u.rz+u.side*(rw/2+1.2));
+      u.ped.g.rotation.y=u.dir>0?Math.PI/2:-Math.PI/2;
+    }
+  }
+
+  for(const d of dogs){
+    d.p+=d.dir*d.speed*dt;
+    if(d.p>160) d.dir=-1; if(d.p<-120) d.dir=1;
+    d.phase+=dt*d.speed*5.0;
+    const sw=Math.sin(d.phase)*0.5;
+    d.dog.l1.rotation.x=sw; d.dog.l2.rotation.x=-sw; d.dog.l3.rotation.x=-sw; d.dog.l4.rotation.x=sw;
+    d.dog.tail.rotation.z=Math.sin(d.phase*1.5)*0.4;
+    if(d.vert){
+      const rw=(d.rx===40)?16:12;
+      d.dog.g.position.set(d.rx+d.side*(rw/2+1.7), CURB_H, d.p);
+      d.dog.g.rotation.y=d.dir>0?0:Math.PI;
+    }else{
+      const rw=(d.rz===-60||d.rz===40)?16:12;
+      d.dog.g.position.set(d.p, CURB_H, d.rz+d.side*(rw/2+1.7));
+      d.dog.g.rotation.y=d.dir>0?Math.PI/2:-Math.PI/2;
+    }
+  }
+
+  if(!gameStarted){
+    orbitAng+=dt*0.18;
+    cam.position.set(40+Math.cos(orbitAng)*48, 18, 40+Math.sin(orbitAng)*48);
+    cam.lookAt(65, 5, 55);
+    ren.render(scene,cam);
+    requestAnimationFrame(loop);
+    return;
+  }
+
+  const max=flat>0?8:29;flat-=dt;hitT-=dt;msgT-=dt;camShake=Math.max(0,camShake-dt*3);
+  speed+=((key.u?max:key.d?-8:0)-speed)*dt*(key.u||key.d?1.6:2.6);
+  const steer=(key.l?1:0)-(key.r?1:0);
+  ang+=steer*dt*2.2*Math.max(-1,Math.min(1,speed/6));
+  const targetLean=-steer*Math.min(1,Math.abs(speed)/14)*0.24;
+  bikeLean+=(targetLean-bikeLean)*Math.min(1,dt*8);
+
+  const p=bike.position;
+  const nx=Math.max(WORLD_MIN,Math.min(WORLD_MAX,p.x+Math.sin(ang)*speed*dt));
+  const nz=Math.max(-305,Math.min(WORLD_MAX,p.z+Math.cos(ang)*speed*dt));
+  if(solids.some(s=>Math.abs(nx-s[0])<(s[2]||6.2)&&Math.abs(nz-s[1])<(s[3]||6.2))){
+    speed*=-.3;camShake=0.4;
+  }else{p.x=nx;p.z=nz;}
+
+  const targetY=getGroundHeight(p.x,p.z);
+  if(targetY>lastGroundH+0.12 && Math.abs(speed)>2){bikePitch=-0.14;camShake=Math.max(camShake,0.18);playCurbBump();}
+  else if(targetY<lastGroundH-0.12 && Math.abs(speed)>2){bikePitch=0.08;}
+  lastGroundH=targetY;
+  bikeY+=(targetY-bikeY)*Math.min(1,dt*14);
+  bikePitch+=(0-bikePitch)*Math.min(1,dt*8);
+  p.y=bikeY;
+  bike.rotation.set(bikePitch, ang, bikeLean);
+
+  if(ring.visible){
+    navArrow.visible=true;
+    navArrow.position.set(p.x, bikeY+3.8, p.z);
+    navArrow.lookAt(ring.position.x, bikeY+3.8, ring.position.z);
+  }else{navArrow.visible=false;}
+
+  if(engineOsc&&engineGain){
+    engineOsc.frequency.setTargetAtTime(58+Math.abs(speed)*4.5,audioCtx.currentTime,0.08);
+    engineGain.gain.setTargetAtTime(settings.engine?(0.02+Math.abs(speed)*0.0012):0,audioCtx.currentTime,0.08);
+  }
+
+  if(level()>1&&state==='drop'&&flat<-22&&Math.random()<dt*.025){flat=6;say('الكاوتش نام! السرعة قلت شوية')}
+  if(state!=='offer'){
+    time-=dt;$('t').textContent=Math.ceil(time)+' ث';
+    $('t').style.cssText=time<8?'color:#f87171;font-size:20px;font-weight:800':'';
+    if(time<=0){streak=0;const fine=Math.min(save.money,15);save.money-=fine;store();say('اتأخرت! غرامة '+fine+' ج');newOrder();}
+    else if(Math.hypot(p.x-ring.position.x,p.z-ring.position.z)<8.5)arrive();
+  }
+  const timeTag=settings.timeMode==='auto'?' ('+getPhaseLabel(clockT)+')':'';
+  const nextHudHtml='<span id="logo">أوامرك 🛵</span> <span id="area-badge">📍 '+getAreaName(p.x,p.z)+'</span><br>💰 '+save.money+' ج &nbsp;|&nbsp; ⭐ مستوى '+level()+' ('+save.xp%100+'/100)'+timeTag+(msgT>0?'<div id="msg-toast">'+msg+'</div>':'');
+  if(nextHudHtml!==lastHudHtml){$('hud-info').innerHTML=nextHudHtml;lastHudHtml=nextHudHtml;}
+
+  const sx=(Math.random()-.5)*camShake*.45, sy=(Math.random()-.5)*camShake*.3;
+  if(settings.fpv){
+    cam.position.set(p.x+Math.sin(ang)*0.65+sx, bikeY+2.45+sy, p.z+Math.cos(ang)*0.65);
+    cam.lookAt(p.x+Math.sin(ang)*14, bikeY+2.15, p.z+Math.cos(ang)*14);
+  }else{
+    cam.position.set(p.x-Math.sin(ang)*9.5+sx, bikeY+5.9+sy, p.z-Math.cos(ang)*9.5);
+    cam.lookAt(p.x+Math.sin(ang)*6, bikeY+1.6, p.z+Math.cos(ang)*6);
+  }
+
+  skyDome.position.copy(cam.position);
+  if(now-lastHudDraw>=32){lastHudDraw=now;drawSpeedo(speed);drawMiniMap(p,ang);}
+  if(bigOpen && now-lastBigMapDraw>=65){lastBigMapDraw=now;drawBigMap();}
+  ren.render(scene,cam);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
