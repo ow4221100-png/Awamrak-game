@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>أوامرك — 6 أكتوبر والشيخ زايد 3D</title>
+  <style>
+    :root {
+      --bg: #0b1018;
+      --panel: rgba(13, 19, 29, 0.84);
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #f59e0b;
+      --accent-2: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* HUD */
+    .hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+    .hud > * { pointer-events: auto; }
+    .top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto;
+      background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(10px);
+      border-radius: 14px; padding: 8px 12px; display: flex; gap: 10px; align-items: center;
+      font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.35); flex-wrap: wrap;
+    }
+    .pill strong { color: var(--accent); }
+    .btn {
+      background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: transform .12s ease, background .15s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.16); }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: var(--accent); color: #111827; border-color: transparent; }
+    .btn.success { background: var(--accent-2); color: #06281e; border-color: transparent; }
+    .btn.active-toggle { background: rgba(16,185,129,0.22); border-color: var(--accent-2); color: #a7f3d0; }
+
+    .mission-box {
+      position: fixed; top: 68px; right: 12px; max-width: 315px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 14px; font-size: 13px; line-height: 1.5; backdrop-filter: blur(10px);
+    }
+    .mission-box .tag { color: var(--accent-2); font-weight: 800; font-size: 11px; }
+
+    .prompt-banner {
+      position: fixed; bottom: 195px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92); border: 1px solid var(--accent-2);
+      color: #a7f3d0; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      display: none; z-index: 15; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    }
+    .prompt-banner.show { display: block; }
+
+    /* Controls Hint Side Box */
+    .controls-hint {
+      position: fixed;
+      top: 155px;
+      right: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.65;
+      backdrop-filter: blur(10px);
+      min-width: 195px;
+    }
+    .controls-hint .tag {
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    /* Gamepad badge */
+    .pad-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; padding: 4px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pad-badge.connected { color: #6ee7b7; border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.12); }
+
+    /* Minimap */
+    #minimap-wrap {
+      position: fixed; bottom: 14px; left: 14px; width: 164px; height: 164px;
+      border-radius: 18px; overflow: hidden; border: 1px solid var(--border);
+      background: rgba(9,13,20,0.9); box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      cursor: pointer;
+    }
+    #minimap { width: 100%; height: 100%; display: block; }
+
+    /* Gauges */
+    .gauges {
+      position: fixed; bottom: 14px; right: 14px; display: flex; gap: 8px; align-items: flex-end;
+      flex-wrap: wrap; max-width: 360px;
+    }
+    .gauge {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 12px; min-width: 108px; backdrop-filter: blur(10px);
+    }
+    .gauge .lbl { font-size: 11px; color: var(--muted); }
+    .gauge .val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+    .bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 6px; }
+    .bar > i { display: block; height: 100%; background: var(--accent); width: 100%; transition: width .12s linear; }
+    .bar.fuel > i { background: #38bdf8; }
+    .bar.nitro > i { background: #a855f7; }
+
+    /* Touch Controls */
+    .touch-pad {
+      position: fixed; bottom: 185px; left: 14px; right: 14px;
+      display: none; justify-content: space-between; pointer-events: none;
+    }
+    .touch-group { display: flex; gap: 8px; pointer-events: auto; }
+    .tbtn {
+      width: 54px; height: 54px; border-radius: 16px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); font-weight: 900; font-size: 13px;
+    }
+    @media (hover: none) and (pointer: coarse) {
+      .touch-pad { display: flex; }
+      #minimap-wrap { width: 124px; height: 124px; }
+    }
+
+    /* Modals / Overlays */
+    .overlay {
+      position: fixed; inset: 0; z-index: 30; display: none;
+      align-items: center; justify-content: center; padding: 16px;
+      background: rgba(4, 7, 12, 0.78); backdrop-filter: blur(10px);
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      width: min(820px, 100%); max-height: 92vh; overflow: auto;
+      background: linear-gradient(160deg, #0f172a 0%, #111827 100%);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 22px; box-shadow: 0 28px 70px rgba(0,0,0,.65);
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 22px; }
+    .modal p { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 15px; }
+
+    /* Graphics Quality Selector */
+    .q-group { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .q-btn {
+      flex: 1; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 7px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .q-btn.active { background: rgba(16,185,129,0.22); border-color: var(--accent-2); color: #a7f3d0; }
+
+    /* Garage Showroom */
+    .garage-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .cash-badge {
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 800;
+    }
+    .showroom {
+      position: relative; border-radius: 20px; overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 25%, rgba(245,158,11,0.22), transparent 58%),
+        radial-gradient(ellipse at 50% 95%, rgba(56,189,248,0.18), transparent 60%),
+        linear-gradient(180deg, #0b1220 0%, #151e30 68%, #0a0f18 100%);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 16px 16px 10px; margin-bottom: 16px;
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: center;
+    }
+    @media (max-width: 680px) { .showroom { grid-template-columns: 1fr; } }
+    .bike-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 175px; }
+    .bike-stage::after {
+      content: ""; position: absolute; bottom: 10px; left: 12%; right: 12%; height: 18px;
+      border-radius: 50%; background: rgba(0,0,0,0.55); filter: blur(8px); z-index: 0;
+    }
+    .bike-stage svg { position: relative; z-index: 1; width: 100%; max-width: 340px; height: auto; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.45)); }
+    .spec-panel { display: flex; flex-direction: column; gap: 10px; }
+    .spec-row .spec-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .spec-row .spec-top strong { color: #f8fafc; }
+    .spec-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .spec-bar > i { display: block; height: 100%; border-radius: 99px; transition: width .25s ease; background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .spec-bar.power > i { background: linear-gradient(90deg, #10b981, #34d399); }
+    .spec-bar.nitro > i { background: linear-gradient(90deg, #8b5cf6, #c084fc); }
+
+    .swatches { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .swatch-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 11px; color: var(--muted); }
+    .swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
+    .swatch-wrap.active .swatch { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 0 3px rgba(245,158,11,0.45); }
+    .swatch-wrap.active span { color: #fef3c7; font-weight: 700; }
+
+    .exhaust-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .ex-btn {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 8px 6px; font-size: 11.5px; cursor: pointer; text-align: center;
+      transition: all .15s ease;
+    }
+    .ex-btn.active { border-color: var(--accent); background: rgba(245,158,11,0.16); color: #fef3c7; font-weight: 800; }
+
+    .lv-dots { display: flex; gap: 5px; margin: 6px 0 10px; }
+    .lv-dot { width: 14px; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.14); }
+    .lv-dot.on { background: var(--accent-2); }
+
+    .toast {
+      position: fixed; top: 120px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 1px solid var(--accent); color: #fef3c7;
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      z-index: 40; opacity: 0; pointer-events: none; transition: opacity .25s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div class="toast" id="toast"></div>
+  <div class="prompt-banner" id="prompt-banner"></div>
+
+  <div class="hud">
+    <div class="top-bar">
+      <div class="pill">
+        <span>الوردية (<strong id="hud-shift-name">الصباح 1/3</strong>): <strong id="hud-time">06:00</strong></span>
+        <span>الطاقة: <strong id="hud-energy">100</strong>%</span>
+        <span>الحالة: <strong id="hud-cond">100</strong>%</span>
+        <span>التقييم: <strong id="hud-rating">5.0</strong>★</span>
+        <span id="hud-heat-wrap" style="display:none">حرارة الأوردر: <strong id="hud-heat">100</strong>°</span>
+        <span id="hud-weather-badge" style="color:#93c5fd">الطقس: مشمس</span>
+        <span>الرصيد: <strong id="hud-cash">0</strong> ج.م</span>
+        <span>التوصيلات: <strong id="hud-deliveries">0</strong></span>
+        <span>المنطقة: <strong id="hud-zone">ميدان الحصري</strong></span>
+        <span class="pad-badge" id="pad-badge">🎮 يد التحكم: غير متصلة</span>
+      </div>
+      <div class="pill">
+        <button class="btn" id="btn-cam">كاميرا: خارجي (C)</button>
+        <button class="btn" id="btn-dismount">نزول (F)</button>
+        <button class="btn" id="btn-uber">الوضع: دليفري (U)</button>
+        <button class="btn success" id="btn-ad-time">+60ث (إعلان)</button>
+        <button class="btn" id="btn-garage">الجراج</button>
+        <button class="btn" id="btn-tod">نهار</button>
+        <button class="btn" id="btn-save">حفظ (V)</button>
+        <button class="btn" id="btn-settings">الإعدادات</button>
+        <button class="btn primary" id="btn-pause">إيقاف</button>
+      </div>
+    </div>
+
+    <div class="mission-box" id="mission-box">
+      <div class="tag" id="mission-tag">طلب نشط</div>
+      <div id="mission-text">توجه إلى مطعم الحصري لاستلام الأوردر.</div>
+    </div>
+
+    <div class="controls-hint" id="controls-hint">
+      <div class="tag" id="controls-hint-title">تحكم الكيبورد</div>
+      <div id="controls-hint-body"></div>
+    </div>
+
+    <div id="minimap-wrap" title="اضغط لتكبير الخريطة (أيقونة المنزل باللون الأزرق)">
+      <canvas id="minimap" width="240" height="240"></canvas>
+    </div>
+
+    <div class="gauges">
+      <div class="gauge">
+        <div class="lbl">السرعة</div>
+        <div class="val"><span id="hud-speed">0</span> <small style="font-size:11px;color:var(--muted)">كم/س</small></div>
+        <div class="bar"><i id="bar-speed"></i></div>
+      </div>
+      <div class="gauge">
+        <div class="lbl">الوقود</div>
+        <div class="val"><span id="hud-fuel">100</span>%</div>
+        <div class="bar fuel"><i id="bar-fuel"></i></div>
+      </div>
+      <div class="gauge">
+        <div class="lbl">نيترو</div>
+        <div class="val"><span id="hud-nitro">100</span>%</div>
+        <div class="bar nitro"><i id="bar-nitro"></i></div>
+      </div>
+    </div>
+
+    <div class="touch-pad">
+      <div class="touch-group">
+        <button class="tbtn" data-key="ArrowLeft">◀</button>
+        <button class="tbtn" data-key="ArrowRight">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="tbtn" data-key="Space">قفز</button>
+        <button class="tbtn" data-key="ShiftLeft">⚡</button>
+        <button class="tbtn" data-key="ArrowDown">فرامل</button>
+        <button class="tbtn" data-key="ArrowUp">غاز</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="overlay open" id="start-modal">
+    <div class="modal">
+      <h2>أوامرك — 6 أكتوبر والشيخ زايد 3D</h2>
+      <p>عالم مفتوح بالكامل مع <strong>خامات أسفلت ومباني واقعية</strong> و<strong>مطر تلقائي</strong>! لما الوردية تخلص تقدر تكمل لف عادي، ولما تحب تبدأ وردية جديدة روّح <strong>البيت</strong> (العلامة الزرقاء على الخريطة) ونام واصحى على يوم جديد.</p>
+      <div class="grid-2" style="margin-bottom:14px">
+        <div class="card">
+          <h3>التحكم (كيبورد + يد بلايستيشن)</h3>
+          <p style="margin:0;font-size:13px">
+            • <strong>W/S أو الأسهم</strong> (R2/L2): غاز وفرامل • <strong>A/D</strong> (عصا اليسار): توجيه<br>
+            • <strong>Space</strong> (✕): نطة عالية فوق العربيات • <strong>Shift</strong> (□): نيترو<br>
+            • <strong>C</strong> (△): منظور الشخص الأول (بالجادون والفرامل) • <strong>V</strong>: حفظ اللعبة<br>
+            • <strong>F</strong> (○): نزول / ركوب الموتوسيكل (بأنيميشن) • <strong>E</strong>: تفاعل (وقود / نوم في البيت)
+          </p>
+        </div>
+        <div class="card">
+          <h3>إحصائياتك المحلية</h3>
+          <p style="margin:0;font-size:13px" id="stats-summary">زيارات: 0 • ورديات: 0 • أعلى رصيد: 0 ج.م</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" id="btn-start" style="padding:11px 22px;font-size:14px">ابدأ الوردية الآن</button>
+        <button class="btn" id="btn-open-garage-start">دخول الجراج والمعرض</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (بدون تجربة صوت الكلاكس الجديد + جودة الجرافيكس) -->
+  <div class="overlay" id="settings-modal">
+    <div class="modal">
+      <h2>الإعدادات</h2>
+      <p>اضبط الصوت وجودة الجرافيكس لتناسب جهازك بدون تقطيع.</p>
+      <div class="grid-2" style="margin-bottom:14px">
+        <div class="card">
+          <h3>الصوت</h3>
+          <button class="btn active-toggle" id="btn-toggle-sfx">المؤثرات الصوتية: تعمل</button>
+        </div>
+        <div class="card">
+          <h3>جودة الجرافيكس (تحسين الأداء)</h3>
+          <div class="q-group" id="quality-group">
+            <button class="q-btn" data-q="low">منخفض (أسرع)</button>
+            <button class="q-btn active" data-q="medium">متوسط</button>
+            <button class="q-btn" data-q="high">عالي</button>
+          </div>
+          <p style="margin:8px 0 0;font-size:11.5px">يضبط دقة الشاشة والظلال وكثافة المطر تلقائياً لتقليل التهنيج.</p>
+        </div>
+        <div class="card" style="grid-column: 1 / -1;">
+          <h3>يد التحكم (PlayStation / Gamepad)</h3>
+          <p style="margin:0;font-size:12.5px" id="pad-settings-status">وصّل دراع البلايستيشن واضغط أي زر لتفعيله تلقائياً (R2 غاز • L2 فرامل • ✕ نطة • △ كاميرا • ○ نزول/ركوب).</p>
+        </div>
+      </div>
+      <button class="btn primary" id="btn-close-settings">حفظ وإغلاق</button>
+    </div>
+  </div>
+
+  <!-- Upgraded Garage Showroom Modal -->
+  <div class="overlay" id="garage-modal">
+    <div class="modal">
+      <div class="garage-head">
+        <div>
+          <h2>جراج ومعرض أوامرك</h2>
+          <p style="margin:0">معاينة حية للموتوسيكل — كل التعديلات بتتحفظ وتنعكس في الشارع فوراً.</p>
+        </div>
+        <div class="cash-badge">رصيدك: <span id="garage-cash">0</span> ج.م</div>
+      </div>
+
+      <div class="showroom">
+        <div class="bike-stage">
+          <svg id="bike-preview-svg" viewBox="0 0 360 190" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#475569"/>
+              </linearGradient>
+              <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f8fafc"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#334155"/>
+              </linearGradient>
+            </defs>
+            <circle cx="88" cy="134" r="36" fill="#0f172a" stroke="#1e293b" stroke-width="10"/>
+            <circle cx="88" cy="134" r="22" fill="none" stroke="url(#rimGrad)" stroke-width="4"/>
+            <circle cx="88" cy="134" r="7" fill="#f59e0b"/>
+            <circle cx="272" cy="134" r="36" fill="#0f172a" stroke="#1e293b" stroke-width="10"/>
+            <circle cx="272" cy="134" r="22" fill="none" stroke="url(#rimGrad)" stroke-width="4"/>
+            <circle cx="272" cy="134" r="7" fill="#f59e0b"/>
+            <rect x="44" y="54" width="54" height="44" rx="8" fill="#10b981" stroke="#065f46" stroke-width="2"/>
+            <text x="71" y="80" text-anchor="middle" fill="#052e16" font-size="11" font-weight="900">أوامرك</text>
+            <path d="M88 134 L165 128 L230 82 L272 134" fill="none" stroke="#334155" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="138" y="96" width="58" height="36" rx="8" fill="url(#metalGrad)" stroke="#1e293b" stroke-width="2"/>
+            <g id="svg-exhaust-group"></g>
+            <path id="svg-paint-body" d="M106 96 L158 76 L218 76 L246 98 L196 106 L142 102 Z" fill="#f59e0b" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+            <path d="M102 90 Q138 78 166 90 L160 98 L100 98 Z" fill="#111827"/>
+            <path d="M222 76 L236 52 L252 54" fill="none" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <path d="M242 84 L264 78 L266 94 L244 98 Z" fill="#fef08a"/>
+            <polygon points="266,78 335,62 335,112 266,94" fill="rgba(254,240,138,0.16)"/>
+          </svg>
+        </div>
+
+        <div class="spec-panel">
+          <div class="spec-row">
+            <div class="spec-top"><span>السرعة القصوى</span><strong id="spec-speed-val">88 كم/س</strong></div>
+            <div class="spec-bar"><i id="spec-speed-bar" style="width:45%"></i></div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-top"><span>القوة والتسارع</span><strong id="spec-power-val">100%</strong></div>
+            <div class="spec-bar power"><i id="spec-power-bar" style="width:40%"></i></div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-top"><span>كفاءة النيترو</span><strong id="spec-nitro-val">Lv 1</strong></div>
+            <div class="spec-bar nitro"><i id="spec-nitro-bar" style="width:35%"></i></div>
+          </div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:4px">
+            العادم الحالي: <strong id="spec-exhaust-name" style="color:#fde68a">أصيل</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>لون الهيكل (معاينة فورية)</h3>
+          <div class="swatches" id="color-swatches"></div>
+        </div>
+        <div class="card">
+          <h3>نوع العادم (Exhaust)</h3>
+          <div class="exhaust-list" id="exhaust-list">
+            <button class="ex-btn" data-ex="stock">أصيل<br><small>مجاني</small></button>
+            <button class="ex-btn" data-ex="dual">رياضي مزدوج<br><small>150 ج.م</small></button>
+            <button class="ex-btn" data-ex="carbon">كربون تيتانيوم<br><small>300 ج.م</small></button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>ترقية المحرك (+12% سرعة)</h3>
+          <div class="lv-dots" id="dots-engine"></div>
+          <button class="btn primary" id="btn-upg-engine">ترقية (250 ج.م)</button>
+        </div>
+        <div class="card">
+          <h3>ترقية النيترو والوقود</h3>
+          <div class="lv-dots" id="dots-nitro"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary" id="btn-upg-nitro">ترقية (200 ج.م)</button>
+            <button class="btn success" id="btn-refill">تعبئة وقود (60 ج.م)</button>
+            <button class="btn" id="btn-oil-change">تغيير زيت (80 ج.م)</button>
+            <button class="btn" id="btn-service-bike">صيانة فرامل وكاوتش (120 ج.م)</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;text-align:left">
+        <button class="btn primary" id="btn-close-garage" style="padding:10px 20px">رجوع للقيادة</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Shift Summary & Food Shop Modal -->
+  <div class="overlay" id="shift-modal">
+    <div class="modal">
+      <h2 id="shift-modal-title">ملخص الوردية</h2>
+      <p id="shift-modal-sub">انتهت الوردية. راجع الصافي واشتري أكلك قبل الوردية الجاية.</p>
+      <div class="grid-2" style="margin-bottom:14px">
+        <div class="card">
+          <h3>صافي الوردية</h3>
+          <p id="shift-summary-stats" style="margin:0;font-size:13.5px;line-height:1.8"></p>
+        </div>
+        <div class="card">
+          <h3>شراء أكل بعد الوردية (من فلوسك)</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <button class="btn" id="buy-food-koshary">كشري الحصري — 45 ج.م (+35 طاقة)</button>
+            <button class="btn" id="buy-food-shawarma">شاورما المحور — 75 ج.م (+65 طاقة)</button>
+            <button class="btn" id="buy-food-meal">وجبة كاملة — 110 ج.م (100% طاقة)</button>
+          </div>
+          <p id="food-status-msg" style="margin:8px 0 0;font-size:12px;color:#a7f3d0"></p>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" id="btn-next-shift" style="padding:11px 20px">ابدأ الوردية التالية</button>
+        <button class="btn" id="btn-shift-free-roam">كمّل لف (تجوال حر)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home / Sleep Modal -->
+  <div class="overlay" id="sleep-modal">
+    <div class="modal" style="text-align:center">
+      <h2>بيتك في 6 أكتوبر</h2>
+      <p id="sleep-summary">عايز تنام وتصحى على يوم جديد ووردية جديدة؟</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn primary" id="btn-sleep-confirm" style="padding:11px 22px">نوم وبدء وردية جديدة</button>
+        <button class="btn" id="btn-sleep-cancel">كمل لف في المدينة</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================
+    // 1. PERSISTENCE & TELEMETRY (LOCAL)
+    // =========================================================
+    const STORAGE_KEY = 'awamrak_6oct_v4';
+    const defaultSave = {
+      cash: 0, bestCash: 0, deliveries: 0, day: 1,
+      color: '#f59e0b', exhaust: 'stock', ownedExhausts: ['stock'],
+      engineLv: 1, nitroLv: 1, bikeCondition: 100, oilKm: 0, rating: 5.0, sfx: true, quality: 'medium',
+      telemetry: { visits: 0, starts: 0, shares: 0, adBoosts: 0 }
+    };
+    const save = Object.assign({}, defaultSave, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
+    save.telemetry = Object.assign({}, defaultSave.telemetry, save.telemetry || {});
+    save.ownedExhausts = Array.isArray(save.ownedExhausts) ? save.ownedExhausts : ['stock'];
+    save.telemetry.visits += 1;
+    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); }
+    function manualSave() {
+      persist();
+      playTone(660, 0.14, 'triangle', 0.08);
+      showToast('تم حفظ اللعبة بنجاح! (V)');
+    }
+    persist();
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    // =========================================================
+    // 2. PROCEDURAL REALISTIC TEXTURES (ASPHALT / SIDEWALK / WINDOWS / SAND)
+    // =========================================================
+    function makeAsphaltTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#242933'; ctx.fillRect(0, 0, 256, 256);
+      // Fine aggregate noise
+      for (let i = 0; i < 6500; i++) {
+        const v = 26 + Math.floor(Math.random() * 28);
+        ctx.fillStyle = `rgb(${v},${v+2},${v+6})`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      // Subtle wet sheen / tire streaks
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      for (let i = 0; i < 8; i++) {
+        ctx.fillRect(i * 32 + 6, 0, 10, 256);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      return tex;
+    }
+
+    function makeSandTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#cdb082'; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 4000; i++) {
+        const tone = Math.random() > 0.5 ? 'rgba(255,244,214,0.12)' : 'rgba(130,100,60,0.12)';
+        ctx.fillStyle = tone;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(22, 22);
+      return tex;
+    }
+
+    function makeFacadeTexture(baseHex, lit = true) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 256, 256);
+      // Subtle concrete lines
+      ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 2;
+      for (let y = 0; y < 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+      // Realistic glass windows grid
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 6; col++) {
+          const x = 14 + col * 40, y = 16 + row * 34;
+          const warm = lit && Math.random() > 0.62;
+          ctx.fillStyle = warm ? 'rgba(254, 240, 138, 0.72)' : 'rgba(15, 23, 42, 0.78)';
+          ctx.fillRect(x, y, 26, 20);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
+          ctx.fillRect(x + 2, y + 2, 10, 16);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // =========================================================
+    // 3. WEB AUDIO ENGINE
+    // =========================================================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null, engineOsc = null, engineGain = null;
+    function ensureAudio() {
+      if (!audioCtx && AudioCtx) {
+        audioCtx = new AudioCtx();
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.value = 65;
+        engineGain.gain.value = 0.0001;
+        engineOsc.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+        engineOsc.start();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    function playTone(freq, dur = 0.14, type = 'triangle', vol = 0.08) {
+      if (!audioCtx || !save.sfx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.stop(audioCtx.currentTime + dur);
+    }
+
+    // =========================================================
+    // 4. CITY BLUEPRINT (EL-HOSARY + PLAYER HOME)
+    // =========================================================
+    const HOSARY = {
+      center: { x: 0, z: 0 }, innerRadius: 28, outerRadius: 56,
+      axes: [
+        { name: 'المحور المركزي (شرق)', angle: 0, len: 360, width: 26 },
+        { name: 'المحور المركزي (غرب)', angle: Math.PI, len: 240, width: 24 },
+        { name: 'محور جمال عبد الناصر (الشيخ زايد)', angle: -Math.PI / 2, len: 420, width: 28 },
+        { name: 'شارع التحرير / الحي الأول', angle: Math.PI / 2, len: 260, width: 22 },
+        { name: 'محور الجامعة / فاميلي مول', angle: 0.36, len: 250, width: 18 }
+      ]
+    };
+
+    const LANDMARKS = [
+      { id: 'hosary_mosque', name: 'مسجد الحصري', x: 78, z: -72, w: 48, d: 44, h: 20, color: '#e2e8f0', minaret: true },
+      { id: 'oct_uni', name: 'جامعة 6 أكتوبر', x: 225, z: 46, w: 74, d: 46, h: 18, color: '#cbd5e1' },
+      { id: 'family_mall', name: 'فاميلي مول', x: 185, z: 122, w: 52, d: 34, h: 13, color: '#94a3b8' },
+      { id: 'diamond_mall', name: 'دايموند مول', x: -78, z: 74, w: 44, d: 34, h: 14, color: '#64748b' },
+      { id: 'oct_club', name: 'نادي 6 أكتوبر', x: 58, z: 195, w: 66, d: 48, h: 8, color: '#475569' },
+      { id: 'zayed_mall', name: 'مول العرب / زايد', x: 46, z: -310, w: 86, d: 52, h: 16, color: '#94a3b8' },
+      { id: 'zed_park', name: 'زد بارك وأركان', x: -64, z: -385, w: 72, d: 46, h: 14, color: '#334155' }
+    ];
+
+    const FUEL_STATION = { x: -92, z: -56, radius: 16 };
+    const PLAYER_HOME = { x: -135, z: 24, radius: 18 };
+
+    // =========================================================
+    // 5. THREE.JS SCENE SETUP + QUALITY PRESETS
+    // =========================================================
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x64748b);
+    scene.fog = new THREE.FogExp2(0x64748b, 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.35, 950);
+    const renderer = new THREE.WebGLRenderer({ antialias: save.quality !== 'low', powerPreference: 'high-performance' });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = (save.quality !== 'low');
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x334155, 0.9));
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    dirLight.position.set(140, 210, 110); dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(512, 512);
+    const d = 180; dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const asphaltTex = makeAsphaltTexture();
+    const sandTex = makeSandTexture();
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(1400, 1400),
+      new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.95 })
+    );
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+    // Wet realistic asphalt (slight sheen for rain)
+    const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.36, metalness: 0.14 });
+    const ringRoad = new THREE.Mesh(new THREE.RingGeometry(HOSARY.innerRadius, HOSARY.outerRadius, 64), roadMat);
+    ringRoad.rotation.x = -Math.PI / 2; ringRoad.position.y = 0.08; ringRoad.receiveShadow = true; scene.add(ringRoad);
+
+    const island = new THREE.Mesh(new THREE.CylinderGeometry(HOSARY.innerRadius, HOSARY.innerRadius + 1.5, 1.2, 48), new THREE.MeshStandardMaterial({ color: 0x2f6f4e, roughness: 0.85 }));
+    island.position.y = 0.6; island.receiveShadow = true; scene.add(island);
+
+    const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(9, 11, 2.2, 24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
+    fountainBase.position.y = 1.7; scene.add(fountainBase);
+    const obelisk = new THREE.Mesh(new THREE.ConeGeometry(3.4, 18, 4), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.35, roughness: 0.35 }));
+    obelisk.position.y = 11.5; obelisk.castShadow = true; scene.add(obelisk);
+
+    HOSARY.axes.forEach(ax => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(ax.len, ax.width), roadMat);
+      mesh.rotation.x = -Math.PI / 2; mesh.rotation.z = -ax.angle;
+      const dist = HOSARY.outerRadius * 0.72 + ax.len / 2;
+      mesh.position.set(Math.cos(ax.angle) * dist, 0.06, Math.sin(ax.angle) * dist);
+      mesh.receiveShadow = true; scene.add(mesh);
+
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(ax.len - 20, 0.9), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      line.rotation.x = -Math.PI / 2; line.rotation.z = -ax.angle; line.position.set(mesh.position.x, 0.11, mesh.position.z);
+      scene.add(line);
+    });
+
+    const colliders = [];
+    LANDMARKS.forEach(lm => {
+      const g = new THREE.Group();
+      const facadeTex = makeFacadeTexture(lm.color, true);
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(lm.w, lm.h, lm.d),
+        new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.65, metalness: 0.1 })
+      );
+      body.position.y = lm.h / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+      if (lm.minaret) {
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 34, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
+        tower.position.set(lm.w * 0.42, 17, -lm.d * 0.35); g.add(tower);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.3 }));
+        dome.position.set(0, lm.h, 0); g.add(dome);
+      }
+      g.position.set(lm.x, 0, lm.z); scene.add(g);
+      colliders.push({ x: lm.x, z: lm.z, r: Math.max(lm.w, lm.d) * 0.46 });
+    });
+
+    // Player Home Building
+    const homeGroup = new THREE.Group();
+    const homeBody = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 16), new THREE.MeshStandardMaterial({ map: makeFacadeTexture('#fef3c7', true), roughness: 0.7 }));
+    homeBody.position.y = 6; homeBody.castShadow = true; homeGroup.add(homeBody);
+    const homeRoof = new THREE.Mesh(new THREE.ConeGeometry(16, 6, 4), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 }));
+    homeRoof.rotation.y = Math.PI / 4; homeRoof.position.y = 15; homeGroup.add(homeRoof);
+    const homeDoor = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 0.6), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    homeDoor.position.set(0, 3, 8.1); homeGroup.add(homeDoor);
+    const homePad = new THREE.Mesh(new THREE.CylinderGeometry(PLAYER_HOME.radius, PLAYER_HOME.radius, 0.35, 24), new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.35 }));
+    homePad.position.y = 0.2; homeGroup.add(homePad);
+    homeGroup.position.set(PLAYER_HOME.x, 0, PLAYER_HOME.z);
+    scene.add(homeGroup);
+
+    // Fuel Pad
+    const fuelPad = new THREE.Mesh(new THREE.CylinderGeometry(FUEL_STATION.radius, FUEL_STATION.radius, 0.4, 24), new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.35 }));
+    fuelPad.position.set(FUEL_STATION.x, 0.25, FUEL_STATION.z); scene.add(fuelPad);
+
+    // Trees (Instanced for high FPS)
+    const treeCount = 120;
+    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.6, 4, 6), new THREE.MeshStandardMaterial({ color: 0x5c4033 }), treeCount);
+    const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(2.6, 7, 7), new THREE.MeshStandardMaterial({ color: 0x166534 }), treeCount);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < treeCount; i++) {
+      const ang = (i / treeCount) * Math.PI * 2 + (i % 7) * 0.05;
+      const rad = 64 + (i % 5) * 48;
+      const tx = Math.cos(ang) * rad, tz = Math.sin(ang) * rad;
+      dummy.position.set(tx, 2, tz); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(tx, 7, tz); dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(trunks, crowns);
+
+    // =========================================================
+    // 6. AUTOMATIC RAIN SYSTEM (LIGHTWEIGHT PARTICLE POOL)
+    // =========================================================
+    const RAIN_MAX = 900;
+    const rainPositions = new Float32Array(RAIN_MAX * 3);
+    for (let i = 0; i < RAIN_MAX; i++) {
+      rainPositions[i * 3] = (Math.random() - 0.5) * 140;
+      rainPositions[i * 3 + 1] = Math.random() * 55;
+      rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 140;
+    }
+    const rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+    const rainMat = new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.35, transparent: true, opacity: 0.55 });
+    const rainPoints = new THREE.Points(rainGeo, rainMat);
+    scene.add(rainPoints);
+    let activeRainCount = RAIN_MAX;
+    let weatherState = { isRaining: false, timer: 45 };
+    const RADAR_ZONES = [
+      { name: 'رادار المحور المركزي (شرق)', x: 115, z: 0, radius: 18, limitKmh: 95 },
+      { name: 'رادار محور جمال عبد الناصر', x: 0, z: -165, radius: 18, limitKmh: 95 }
+    ];
+    RADAR_ZONES.forEach(rz => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 8, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      pole.position.set(rz.x + 12, 4, rz.z + 12);
+      const camBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.4), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xef4444, emissiveIntensity: 0.6 }));
+      camBox.position.set(rz.x + 12, 8.2, rz.z + 12);
+      scene.add(pole, camBox);
+    });
+
+    function applyQuality(q) {
+      save.quality = q; persist();
+      if (q === 'low') {
+        renderer.setPixelRatio(1);
+        renderer.shadowMap.enabled = false;
+        activeRainCount = 350;
+      } else if (q === 'medium') {
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+        renderer.shadowMap.enabled = true;
+        dirLight.shadow.mapSize.set(512, 512);
+        activeRainCount = 650;
+      } else {
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+        renderer.shadowMap.enabled = true;
+        dirLight.shadow.mapSize.set(1024, 1024);
+        activeRainCount = RAIN_MAX;
+      }
+      rainGeo.setDrawRange(0, activeRainCount);
+      document.querySelectorAll('.q-btn').forEach(b => b.classList.toggle('active', b.dataset.q === q));
+    }
+    applyQuality(save.quality);
+
+    // =========================================================
+    // 7. MOTORCYCLE RIG (WITH FIRST-PERSON HANDLEBARS & BRAKES)
+    // =========================================================
+    const bike = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: save.color, metalness: 0.55, roughness: 0.25 });
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 2.7), bodyMat);
+    chassis.position.y = 1.05; chassis.castShadow = true; bike.add(chassis);
+
+    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.95), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.45 }));
+    boxMesh.position.set(0, 1.55, -1.25); bike.add(boxMesh);
+
+    const handlebarGroup = new THREE.Group();
+    handlebarGroup.position.set(0, 1.72, 0.88);
+    const barMetal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+    const leverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
+
+    const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.28, 12), barMetal);
+    crossBar.rotation.z = Math.PI / 2; handlebarGroup.add(crossBar);
+    const gripL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.28, 10), gripMat);
+    gripL.rotation.z = Math.PI / 2; gripL.position.set(-0.62, 0, 0); handlebarGroup.add(gripL);
+    const gripR = gripL.clone(); gripR.position.set(0.62, 0, 0); handlebarGroup.add(gripR);
+
+    const leverL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.045), leverMat);
+    leverL.position.set(-0.56, -0.02, 0.14); leverL.rotation.y = -0.18; handlebarGroup.add(leverL);
+    const leverR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.045), leverMat);
+    leverR.position.set(0.56, -0.02, 0.14); leverR.rotation.y = 0.18; handlebarGroup.add(leverR);
+
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.2, 0.12), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.45 }));
+    dash.position.set(0, 0.12, 0.18); dash.rotation.x = -0.5; handlebarGroup.add(dash);
+
+    const mirrorStemGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.26, 6);
+    const mStemL = new THREE.Mesh(mirrorStemGeo, barMetal); mStemL.position.set(-0.48, 0.18, 0.04); mStemL.rotation.z = 0.35; handlebarGroup.add(mStemL);
+    const mStemR = new THREE.Mesh(mirrorStemGeo, barMetal); mStemR.position.set(0.48, 0.18, 0.04); mStemR.rotation.z = -0.35; handlebarGroup.add(mStemR);
+    const mirrorHeadGeo = new THREE.BoxGeometry(0.22, 0.13, 0.04);
+    const mHeadL = new THREE.Mesh(mirrorHeadGeo, leverMat); mHeadL.position.set(-0.56, 0.3, 0.04); handlebarGroup.add(mHeadL);
+    const mHeadR = new THREE.Mesh(mirrorHeadGeo, leverMat); mHeadR.position.set(0.56, 0.3, 0.04); handlebarGroup.add(mHeadR);
+    // First-person Rider Arms & Gloves holding the grips
+    const armMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+    const gloveMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.85, 8), armMat);
+    armL.position.set(-0.48, -0.26, -0.34); armL.rotation.set(1.18, -0.22, 0.18);
+    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.85, 8), armMat);
+    armR.position.set(0.48, -0.26, -0.34); armR.rotation.set(1.18, 0.22, -0.18);
+    const gloveL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.18), gloveMat);
+    gloveL.position.set(-0.56, 0.0, 0.0);
+    const gloveR = gloveL.clone(); gloveR.position.set(0.56, 0.0, 0.0);
+    handlebarGroup.add(armL, armR, gloveL, gloveR);
+
+    // Handlebar Phone Mount with Live Order & Minimap CanvasTexture
+    const phoneCanvas = document.createElement('canvas');
+    phoneCanvas.width = 256; phoneCanvas.height = 384;
+    const phoneCtx = phoneCanvas.getContext('2d');
+    const phoneTex = new THREE.CanvasTexture(phoneCanvas);
+    const phoneBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.44, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.25 })
+    );
+    phoneBody.position.set(0, 0.34, 0.16);
+    phoneBody.rotation.x = -0.45;
+    const phoneScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.22, 0.38),
+      new THREE.MeshBasicMaterial({ map: phoneTex })
+    );
+    phoneScreen.position.set(0, 0, -0.017);
+    phoneScreen.rotation.y = Math.PI;
+    phoneBody.add(phoneScreen);
+    handlebarGroup.add(phoneBody);
+
+    function drawPhoneScreen() {
+      const ctx = phoneCtx, w = 256, h = 384;
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
+      // Top status bar
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, w, 46);
+      ctx.fillStyle = '#10b981'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(state.shiftActive ? (mission.state === 'pickup' ? 'استلام أوردر' : 'توصيل أوردر') : 'تجوال حر', w/2, 30);
+      // Mini map area
+      ctx.fillStyle = '#111827'; ctx.fillRect(16, 62, w-32, 190);
+      const px = state.riderMode === 'on_foot' ? state.onFootPos.x : bike.position.x;
+      const pz = state.riderMode === 'on_foot' ? state.onFootPos.z : bike.position.z;
+      const sc = 0.28, cx = w/2, cy = 157;
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cx - px*sc, cy - pz*sc, 42*sc, 0, Math.PI*2); ctx.stroke();
+      if (state.shiftActive) {
+        const t = mission.state === 'pickup' ? mission.pickup : mission.dropoff;
+        ctx.fillStyle = mission.state === 'pickup' ? '#f59e0b' : '#10b981';
+        ctx.beginPath(); ctx.arc(cx + (t.x - px)*sc, cy + (t.z - pz)*sc, 7, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI*2); ctx.fill();
+      // Order info footer
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 17px sans-serif';
+      const targetName = state.shiftActive ? (mission.state === 'pickup' ? mission.pickup.name : mission.dropoff.name) : 'بيتك في أكتوبر';
+      ctx.fillText(targetName, w/2, 290);
+      ctx.fillStyle = '#fde68a'; ctx.font = '15px sans-serif';
+      if (state.shiftActive && mission.state === 'dropoff') {
+        ctx.fillText(`الحرارة: ${Math.round(mission.heat ?? 100)}°`, w/2, 325);
+      } else {
+        ctx.fillText(`السرعة: ${Math.round(Math.abs(state.speed)*2.6)} كم/س`, w/2, 325);
+      }
+      phoneTex.needsUpdate = true;
+    }
+
+    bike.add(handlebarGroup);
+
+    const exhaustGroup = new THREE.Group(); bike.add(exhaustGroup);
+    function rebuild3DExhaust() {
+      while (exhaustGroup.children.length) exhaustGroup.remove(exhaustGroup.children[0]);
+      const pipeGeo = new THREE.CylinderGeometry(0.11, 0.14, 1.5, 10); pipeGeo.rotateX(Math.PI / 2);
+      if (save.exhaust === 'stock') {
+        const p = new THREE.Mesh(pipeGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 }));
+        p.position.set(0.55, 0.75, -1.0); exhaustGroup.add(p);
+      } else if (save.exhaust === 'dual') {
+        const mat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+        const p1 = new THREE.Mesh(pipeGeo, mat); p1.position.set(0.55, 0.78, -1.05);
+        const p2 = new THREE.Mesh(pipeGeo, mat); p2.position.set(-0.55, 0.78, -1.05);
+        exhaustGroup.add(p1, p2);
+      } else {
+        const mat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x38bdf8, emissiveIntensity: 0.25, metalness: 0.9, roughness: 0.15 });
+        const p1 = new THREE.Mesh(pipeGeo, mat); p1.position.set(0.58, 0.82, -1.1);
+        const p2 = new THREE.Mesh(pipeGeo, mat); p2.position.set(-0.58, 0.82, -1.1);
+        exhaustGroup.add(p1, p2);
+      }
+    }
+    rebuild3DExhaust();
+
+    const wheelGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.42, 16); wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+    const fw = new THREE.Mesh(wheelGeo, wheelMat); fw.position.set(0, 0.62, 1.15);
+    const rw = new THREE.Mesh(wheelGeo, wheelMat); rw.position.set(0, 0.62, -1.15);
+    bike.add(fw, rw);
+
+    const rider = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.1, 0.65), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    torso.position.y = 0.55; rider.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+    head.position.y = 1.38; rider.add(head);
+    rider.position.set(0, 1.25, -0.15);
+    bike.add(rider);
+
+    const headlight = new THREE.SpotLight(0xfef9c3, 2.2, 70, 0.55, 0.5);
+    headlight.position.set(0, 1.4, 1.3);
+    const hlTarget = new THREE.Object3D(); hlTarget.position.set(0, 0.4, 24);
+    bike.add(headlight, hlTarget); headlight.target = hlTarget;
+
+    bike.position.set(0, 0.2, HOSARY.outerRadius - 8);
+    scene.add(bike);
+
+    // =========================================================
+    // 7B. REALISTIC CUSTOMER / PASSENGER NPC RIG & ORDER BAG
+    // =========================================================
+    function makeNpcPerson(shirtColor = 0x3b82f6) {
+      const g = new THREE.Group();
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), legMat);
+      legL.position.set(-0.15, 0.36, 0);
+      const legR = legL.clone(); legR.position.x = 0.15;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.86, 0.36), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.7 }));
+      body.position.y = 1.12;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d }));
+      head.position.y = 1.82;
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.3, 0.32), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+      bag.position.set(0, 1.05, 0.34);
+      bag.visible = false;
+      g.add(legL, legR, body, head, bag);
+      g.userData = { legL, legR, bag };
+      return g;
+    }
+
+    const npcActor = makeNpcPerson(0x38bdf8);
+    npcActor.visible = false;
+    scene.add(npcActor);
+
+    const npcAnim = {
+      active: false,
+      type: null, // 'delivery_dropoff' | 'uber_pickup' | 'uber_dropoff'
+      t: 0,
+      phase: 0,
+      walkSpeed: 5.5,
+      origin: new THREE.Vector3(),
+      target: new THREE.Vector3(),
+      onDone: null
+    };
+
+    function startNpcSequence(type, onDone) {
+      npcAnim.active = true;
+      npcAnim.type = type;
+      npcAnim.t = 0;
+      npcAnim.phase = 0;
+      npcAnim.onDone = onDone;
+      state.animLock = true;
+      state.speed = 0;
+
+      const sideX = Math.cos(state.yaw);
+      const sideZ = -Math.sin(state.yaw);
+      const backX = -Math.sin(state.yaw);
+      const backZ = -Math.cos(state.yaw);
+
+      if (type === 'delivery_dropoff') {
+        npcActor.userData.bag.visible = false;
+        npcActor.position.set(bike.position.x + sideX * 6.5, 0, bike.position.z + sideZ * 6.5);
+        npcActor.visible = true;
+        npcAnim.origin.copy(npcActor.position);
+        npcAnim.target.set(bike.position.x + backX * 2.1 + sideX * 0.9, 0, bike.position.z + backZ * 2.1 + sideZ * 0.9);
+      } else if (type === 'uber_pickup') {
+        npcActor.userData.bag.visible = false;
+        npcActor.position.set(bike.position.x + sideX * 6.2, 0, bike.position.z + sideZ * 6.2);
+        npcActor.visible = true;
+        npcAnim.origin.copy(npcActor.position);
+        npcAnim.target.set(bike.position.x + backX * 1.15 + sideX * 1.1, 0, bike.position.z + backZ * 1.15 + sideZ * 1.1);
+      } else if (type === 'uber_dropoff') {
+        npcActor.userData.bag.visible = false;
+        scene.add(npcActor);
+        npcActor.position.set(bike.position.x + backX * 0.9 + sideX * 1.1, 0.25, bike.position.z + backZ * 0.9 + sideZ * 1.1);
+        npcActor.visible = true;
+        npcAnim.origin.copy(npcActor.position);
+        npcAnim.target.set(bike.position.x + sideX * 6.8, 0, bike.position.z + sideZ * 6.8);
+      }
+    }
+
+    function updateNpcSequence(dt) {
+      if (!npcAnim.active) return;
+      npcAnim.t += dt;
+      const u = npcActor.userData;
+      const swing = Math.sin(npcAnim.t * 10) * 0.45;
+
+      if (npcAnim.type === 'delivery_dropoff') {
+        // Phase 0: Customer walks from sidewalk to delivery box
+        if (npcAnim.phase === 0) {
+          const k = Math.min(1, npcAnim.t / 1.15);
+          npcActor.position.lerpVectors(npcAnim.origin, npcAnim.target, k);
+          npcActor.lookAt(bike.position.x, 0, bike.position.z);
+          u.legL.rotation.x = swing; u.legR.rotation.x = -swing;
+          if (k >= 1) {
+            npcAnim.phase = 1; npcAnim.t = 0;
+            u.legL.rotation.x = 0; u.legR.rotation.x = 0;
+            u.bag.visible = true; // Customer takes the order from the box
+            playTone(587, 0.14, 'triangle', 0.08);
+            showToast('العميل استلم الأوردر من الشنطة!');
+          }
+        } else {
+          // Phase 1: Customer walks back carrying the order
+          const k = Math.min(1, npcAnim.t / 1.15);
+          npcActor.position.lerpVectors(npcAnim.target, npcAnim.origin, k);
+          npcActor.lookAt(npcAnim.origin.x, 0, npcAnim.origin.z);
+          u.legL.rotation.x = swing; u.legR.rotation.x = -swing;
+          if (k >= 1) {
+            npcActor.visible = false;
+            u.bag.visible = false;
+            npcAnim.active = false;
+            state.animLock = false;
+            if (npcAnim.onDone) npcAnim.onDone();
+          }
+        }
+      } else if (npcAnim.type === 'uber_pickup') {
+        // Phase 0: Passenger walks to motorcycle
+        if (npcAnim.phase === 0) {
+          const k = Math.min(1, npcAnim.t / 1.1);
+          npcActor.position.lerpVectors(npcAnim.origin, npcAnim.target, k);
+          npcActor.lookAt(bike.position.x, 0, bike.position.z);
+          u.legL.rotation.x = swing; u.legR.rotation.x = -swing;
+          if (k >= 1) { npcAnim.phase = 1; npcAnim.t = 0; }
+        } else {
+          // Phase 1: Smooth step-up mount onto rear seat
+          const k = Math.min(1, npcAnim.t / 0.7);
+          const seatX = bike.position.x - Math.sin(state.yaw) * 0.85;
+          const seatZ = bike.position.z - Math.cos(state.yaw) * 0.85;
+          const seatY = bike.position.y + 1.05 + Math.sin(k * Math.PI) * 0.55;
+          npcActor.position.set(
+            THREE.MathUtils.lerp(npcAnim.target.x, seatX, k),
+            THREE.MathUtils.lerp(0, seatY, k),
+            THREE.MathUtils.lerp(npcAnim.target.z, seatZ, k)
+          );
+          u.legL.rotation.x = -0.35 * k; u.legR.rotation.x = 0.35 * k;
+          if (k >= 1) {
+            scene.remove(npcActor);
+            bike.add(npcActor);
+            npcActor.position.set(0, 1.05, -0.85);
+            npcActor.rotation.set(0, 0, 0);
+            u.legL.rotation.x = 0; u.legR.rotation.x = 0;
+            npcAnim.active = false;
+            state.animLock = false;
+            playTone(620, 0.14, 'triangle', 0.08);
+            showToast('الراكب ركب الموتوسيكل — يلا على الوجهة!');
+            if (npcAnim.onDone) npcAnim.onDone();
+          }
+        }
+      } else if (npcAnim.type === 'uber_dropoff') {
+        // Phase 0: Step down from rear seat to ground
+        if (npcAnim.phase === 0) {
+          const k = Math.min(1, npcAnim.t / 0.7);
+          npcActor.position.y = Math.sin((1 - k) * Math.PI * 0.5) * 1.05 + Math.sin(k * Math.PI) * 0.35;
+          u.legL.rotation.x = 0.3 * (1 - k); u.legR.rotation.x = -0.3 * (1 - k);
+          if (k >= 1) { npcAnim.phase = 1; npcAnim.t = 0; npcActor.position.y = 0; }
+        } else {
+          // Phase 1: Passenger walks away smoothly
+          const k = Math.min(1, npcAnim.t / 1.15);
+          npcActor.position.lerpVectors(npcAnim.origin, npcAnim.target, k);
+          npcActor.lookAt(npcAnim.target.x, 0, npcAnim.target.z);
+          u.legL.rotation.x = swing; u.legR.rotation.x = -swing;
+          if (k >= 1) {
+            npcActor.visible = false;
+            npcAnim.active = false;
+            state.animLock = false;
+            if (npcAnim.onDone) npcAnim.onDone();
+          }
+        }
+      }
+    }
+
+    function toggleUberMode() {
+      if (state.animLock || npcAnim.active) return showToast('استنى لما العميل يخلص نزول أو ركوب!');
+      state.jobMode = state.jobMode === 'delivery' ? 'uber' : 'delivery';
+      const btn = document.getElementById('btn-uber');
+      if (btn) btn.textContent = `الوضع: ${state.jobMode === 'uber' ? 'أوبر (U)' : 'دليفري (U)'}`;
+      boxMesh.visible = (state.jobMode === 'delivery');
+      if (state.jobMode === 'delivery' && npcActor.parent === bike) {
+        bike.remove(npcActor); scene.add(npcActor); npcActor.visible = false;
+      }
+      pickNextMission();
+      playTone(state.jobMode === 'uber' ? 740 : 520, 0.14, 'triangle', 0.08);
+      showToast(state.jobMode === 'uber' ? 'تم التحويل إلى وضع أوبر — وصّل الركاب!' : 'تم التحويل إلى وضع دليفري — وصّل الأوردرات!');
+    }
+
+    // =========================================================
+    // 8. MISSIONS, TRAFFIC & NPC MOTORCYCLES
+    // =========================================================
+    const PICKUPS = [
+      { name: 'كشري الحصري', x: 64, z: 22 }, { name: 'شاورما المحور', x: 165, z: 10 },
+      { name: 'برجر زايد', x: 26, z: -260 }, { name: 'فطير دايموند', x: -58, z: 54 }
+    ];
+    const DROPOFFS = LANDMARKS.map(l => {
+      const isUpscale = (l.id === 'zayed_mall' || l.id === 'zed_park');
+      return {
+        name: l.name,
+        x: l.x * 0.78,
+        z: l.z * 0.78,
+        reward: isUpscale ? 200 : 140,
+        upscale: isUpscale
+      };
+    });
+
+    let mission = { state: 'pickup', pickup: PICKUPS[0], dropoff: DROPOFFS[1] };
+    function pickNextMission() {
+      mission = {
+        state: 'pickup',
+        pickup: PICKUPS[Math.floor(Math.random() * PICKUPS.length)],
+        dropoff: DROPOFFS[Math.floor(Math.random() * DROPOFFS.length)]
+      };
+      updateMissionUI();
+    }
+
+    const marker = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2, 3.2, 16, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    marker.position.y = 8; scene.add(marker);
+
+    function updateMissionUI() {
+      if (!state.shiftActive) {
+        marker.position.set(PLAYER_HOME.x, 8, PLAYER_HOME.z);
+        marker.material.color.setHex(0x3b82f6);
+        document.getElementById('mission-tag').textContent = 'وضع التجوال الحر';
+        document.getElementById('mission-text').textContent = 'الوردية خلصت! كمّل لف أو روّح البيت (العلامة الزرقاء) ونام لبدء يوم جديد.';
+        return;
+      }
+      const target = mission.state === 'pickup' ? mission.pickup : mission.dropoff;
+      marker.position.set(target.x, 8, target.z);
+      marker.material.color.setHex(mission.state === 'pickup' ? 0xf59e0b : 0x10b981);
+      document.getElementById('mission-tag').textContent = state.jobMode === 'uber' ? (mission.state === 'pickup' ? 'استلام راكب (أوبر)' : 'توصيل راكب (أوبر)') : (mission.state === 'pickup' ? 'استلام أوردر' : 'تسليم أوردر');
+      document.getElementById('mission-text').textContent =
+        mission.state === 'pickup' ? (state.jobMode === 'uber' ? `اركب الراكب من ${mission.pickup.name}` : `توجه إلى ${mission.pickup.name}`) : (state.jobMode === 'uber' ? `وصّل الراكب إلى ${mission.dropoff.name} (+${Math.round(mission.dropoff.reward * (dayCycle.shiftIndex === 1 ? 1.5 : 1))} ج.م)` : `وصّل الأوردر إلى ${mission.dropoff.name} (+${Math.round(mission.dropoff.reward * (dayCycle.shiftIndex === 1 ? 1.5 : 1))} ج.م${dayCycle.shiftIndex === 1 ? ' — ذروة المغرب!' : ''})`);
+    }
+
+    const traffic = [];
+    for (let i = 0; i < 6; i++) {
+      const car = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 1.5, 4.6),
+        new THREE.MeshStandardMaterial({ color: [0xef4444, 0x3b82f6, 0xf8fafc, 0x10b981][i % 4], metalness: 0.45, roughness: 0.3 })
+      );
+      scene.add(car);
+      traffic.push({ mesh: car, angle: (i / 6) * Math.PI * 2, radius: 46, speed: 0.22 + (i % 2) * 0.05 });
+    }
+
+    const npcBikes = [];
+    for (let i = 0; i < 4; i++) {
+      const nb = new THREE.Group();
+      const nbBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.7, 2.3), new THREE.MeshStandardMaterial({ color: [0xf97316, 0x8b5cf6, 0x06b6d4, 0xec4899][i], metalness: 0.45, roughness: 0.3 }));
+      nbBody.position.y = 0.95; nb.add(nbBody);
+      const nbRider = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.0, 0.6), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      nbRider.position.set(0, 1.7, -0.1); nb.add(nbRider);
+      scene.add(nb);
+      npcBikes.push({ mesh: nb, angle: (i / 4) * Math.PI * 2 + 0.4, radius: 34, speed: 0.32, fallenTimer: 0, fallSide: 1 });
+    }
+
+    // =========================================================
+    // 9. STATE, INPUTS & GAMEPAD
+    // =========================================================
+    const state = {
+      running: false, paused: false, shiftActive: true,
+      timeLeft: 360, cash: 0, deliveries: 0,
+      speed: 0, yaw: -Math.PI / 2, fuel: 100, nitro: 100, todIndex: 0,
+      y: 0.2, vy: 0, grounded: true,
+      crashTimer: 0, fallSide: 1,
+      camMode: 'third',
+      jobMode: 'delivery', // 'delivery' | 'uber'
+      animLock: false,
+      riderMode: 'mounted', animT: 0,
+      onFootPos: new THREE.Vector3(), onFootYaw: 0
+    };
+    updateMissionUI();
+
+    const keys = {};
+    addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space') triggerJump();
+      if (e.code === 'KeyC') toggleCamera();
+      if (e.code === 'KeyV') manualSave();
+      if (e.code === 'KeyU') toggleUberMode();
+      if (e.code === 'KeyF') toggleDismount();
+      if (e.code === 'KeyE') tryInteract();
+      if (e.code === 'KeyM') toggleMinimap();
+      if (e.code === 'KeyH') { ensureAudio(); playTone(520, 0.18, 'square', 0.06); }
+    });
+    addEventListener('keyup', e => { keys[e.code] = false; });
+
+    document.querySelectorAll('.tbtn').forEach(btn => {
+      const k = btn.dataset.key;
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault(); ensureAudio(); keys[k] = true;
+        if (k === 'Space') triggerJump();
+      });
+      btn.addEventListener('pointerup', () => { keys[k] = false; });
+      btn.addEventListener('pointerleave', () => { keys[k] = false; });
+    });
+
+    let gpPrev = { cross: false, triangle: false, circle: false };
+    let gpConnected = false;
+
+    function updateControlsUI(isPad) {
+      const title = document.getElementById('controls-hint-title');
+      const body = document.getElementById('controls-hint-body');
+      const camBtn = document.getElementById('btn-cam');
+      const disBtn = document.getElementById('btn-dismount');
+
+      if (isPad) {
+        title.textContent = '🎮 تحكم الدراع';
+        title.style.color = '#6ee7b7';
+        body.innerHTML =
+          '• <strong>R2 / L2</strong>: غاز وفرامل<br>' +
+          '• <strong>عصا اليسار</strong>: توجيه<br>' +
+          '• <strong>✕ / A</strong>: نطة • <strong>□ / X</strong>: نيترو<br>' +
+          '• <strong>△ / Y</strong>: كاميرا • <strong>○ / B</strong>: نزول/ركوب';
+        camBtn.textContent = `كاميرا: ${state.camMode === 'first' ? 'شخص أول (△)' : 'خارجي (△)'}`;
+        disBtn.textContent = state.riderMode === 'on_foot' ? 'ركوب (○)' : 'نزول (○)';
+      } else {
+        title.textContent = '⌨️ تحكم الكيبورد';
+        title.style.color = 'var(--accent)';
+        body.innerHTML =
+          '• <strong>W / S</strong>: غاز وفرامل<br>' +
+          '• <strong>A / D</strong>: توجيه<br>' +
+          '• <strong>Space</strong>: نطة • <strong>Shift</strong>: نيترو<br>' +
+          '• <strong>C</strong>: كاميرا • <strong>V</strong>: حفظ • <strong>U</strong>: دليفري/أوبر • <strong>F</strong>: نزول/ركوب • <strong>E</strong>: تفاعل';
+        camBtn.textContent = `كاميرا: ${state.camMode === 'first' ? 'شخص أول (C)' : 'خارجي (C)'}`;
+        disBtn.textContent = state.riderMode === 'on_foot' ? 'ركوب (F)' : 'نزول (F)';
+      }
+    }
+    updateControlsUI(false);
+
+    addEventListener('gamepadconnected', e => {
+      gpConnected = true;
+      document.getElementById('pad-badge').textContent = '🎮 يد التحكم: متصلة';
+      document.getElementById('pad-badge').classList.add('connected');
+      document.getElementById('pad-settings-status').textContent = `متصل: ${e.gamepad.id}`;
+      updateControlsUI(true);
+      showToast('تم توصيل يد التحكم بنجاح!');
+    });
+    addEventListener('gamepaddisconnected', () => {
+      gpConnected = false;
+      document.getElementById('pad-badge').textContent = '🎮 يد التحكم: غير متصلة';
+      document.getElementById('pad-badge').classList.remove('connected');
+      updateControlsUI(false);
+    });
+
+    function readGamepad() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = pads[0];
+      if (!gp) return { accel: 0, brake: 0, steer: 0, boost: false };
+      if (!gpConnected) {
+        gpConnected = true;
+        document.getElementById('pad-badge').textContent = '🎮 يد التحكم: متصلة';
+        document.getElementById('pad-badge').classList.add('connected');
+        updateControlsUI(true);
+      }
+      const accel = gp.buttons[7] ? gp.buttons[7].value : 0;
+      const brake = gp.buttons[6] ? gp.buttons[6].value : 0;
+      const rawSteer = gp.axes[0] || 0;
+      const steer = Math.abs(rawSteer) > 0.14 ? -rawSteer : 0;
+      const boost = Boolean(gp.buttons[2]?.pressed);
+      const cross = Boolean(gp.buttons[0]?.pressed);
+      const circle = Boolean(gp.buttons[1]?.pressed);
+      const triangle = Boolean(gp.buttons[3]?.pressed);
+      if (cross && !gpPrev.cross) triggerJump();
+      if (circle && !gpPrev.circle) toggleDismount();
+      if (triangle && !gpPrev.triangle) toggleCamera();
+      gpPrev = { cross, triangle, circle };
+      return { accel, brake, steer, boost };
+    }
+
+    function triggerJump() {
+      if (!state.running || state.paused || state.crashTimer > 0) return;
+      if (state.riderMode === 'mounted' && state.grounded) {
+        state.vy = 17.8; if (Math.abs(state.speed) < 16) state.speed = 18; state.grounded = false; playTone(320, 0.16, 'sine', 0.08);
+      }
+    }
+    function toggleCamera() {
+      state.camMode = state.camMode === 'third' ? 'first' : 'third';
+      document.getElementById('btn-cam').textContent = `كاميرا: ${state.camMode === 'first' ? 'شخص أول (C)' : 'خارجي (C)'}`;
+      rider.visible = (state.riderMode !== 'mounted') || (state.camMode !== 'first');
+      showToast(state.camMode === 'first' ? 'منظور الشخص الأول (الجادون والفرامل)' : 'المنظور الخارجي');
+    }
+    function toggleDismount() {
+      if (!state.running || state.paused || state.crashTimer > 0) return;
+      if (state.riderMode === 'mounted' && Math.abs(state.speed) < 6) {
+        state.riderMode = 'dismounting'; state.animT = 0; rider.visible = true; playTone(260, 0.12, 'triangle', 0.06);
+      } else if (state.riderMode === 'on_foot') {
+        const dist = Math.hypot(state.onFootPos.x - bike.position.x, state.onFootPos.z - bike.position.z);
+        if (dist < 6.5) { state.riderMode = 'mounting'; state.animT = 0; playTone(340, 0.12, 'triangle', 0.06); }
+        else showToast('اقترب من الموتوسيكل للركوب (F)');
+      } else if (state.riderMode === 'mounted') showToast('هدّي السرعة الأول قبل النزول');
+    }
+    function tryInteract() {
+      const px = state.riderMode === 'on_foot' ? state.onFootPos.x : bike.position.x;
+      const pz = state.riderMode === 'on_foot' ? state.onFootPos.z : bike.position.z;
+      if (Math.hypot(px - FUEL_STATION.x, pz - FUEL_STATION.z) <= FUEL_STATION.radius + 8) {
+        state.fuel = 100; playTone(660, 0.2, 'sine', 0.08); showToast('تم تزويد الموتوسيكل بالوقود بالكامل'); return;
+      }
+      if (Math.hypot(px - PLAYER_HOME.x, pz - PLAYER_HOME.z) <= PLAYER_HOME.radius + 8) {
+        state.paused = true;
+        document.getElementById('sleep-summary').textContent = `اليوم ${save.day} • رصيد الوردية: ${state.cash} ج.م. عايز تنام وتصحى على وردية اليوم ${save.day + 1}؟`;
+        document.getElementById('sleep-modal').classList.add('open'); return;
+      }
+      showToast('اقترب من محطة الوقود أو البيت للتفاعل (E)');
+    }
+
+    const TOD_MODES = [
+      { label: 'نهار', sky: 0x64748b, fog: 0x64748b, sun: 1.15, hl: 0.7 },
+      { label: 'غروب', sky: 0xf97316, fog: 0xfdba74, sun: 0.75, hl: 1.8 },
+      { label: 'ليل', sky: 0x0b1324, fog: 0x0f172a, sun: 0.2, hl: 3.4 },
+      { label: 'فجر', sky: 0x818cf8, fog: 0xc7d2fe, sun: 0.65, hl: 1.2 }
+    ];
+    function setTOD(idx) {
+      state.todIndex = idx % TOD_MODES.length;
+      const m = TOD_MODES[state.todIndex];
+      scene.background.setHex(m.sky); scene.fog.color.setHex(m.fog);
+      dirLight.intensity = m.sun; headlight.intensity = m.hl;
+      document.getElementById('btn-tod').textContent = m.label;
+    }
+
+    function getZoneName(x, z) {
+      if (Math.hypot(x - PLAYER_HOME.x, z - PLAYER_HOME.z) < 28) return 'بيتك';
+      const d = Math.hypot(x, z);
+      if (d < 92) return 'ميدان الحصري';
+      if (z < -210) return 'الشيخ زايد';
+      if (x > 140) return 'جامعة 6 أكتوبر';
+      if (z > 130) return 'نادي أكتوبر / التحرير';
+      return 'المحور المركزي';
+    }
+
+    // =========================================================
+    // 10. GARAGE SHOWROOM & SETTINGS
+    // =========================================================
+    const PAINT_OPTIONS = [
+      { hex: '#f59e0b', name: 'كهرماني' }, { hex: '#ef4444', name: 'أحمر ناري' },
+      { hex: '#10b981', name: 'أخضر أوامرك' }, { hex: '#3b82f6', name: 'أزرق ملكي' },
+      { hex: '#ec4899', name: 'وردي' }, { hex: '#f8fafc', name: 'لؤلؤي' }
+    ];
+    const EXHAUST_META = {
+      stock: { name: 'أصيل', price: 0, speedBonus: 0 },
+      dual: { name: 'رياضي مزدوج', price: 150, speedBonus: 3 },
+      carbon: { name: 'كربون تيتانيوم', price: 300, speedBonus: 7 }
+    };
+    const swWrap = document.getElementById('color-swatches');
+    function renderSwatches() {
+      swWrap.innerHTML = '';
+      PAINT_OPTIONS.forEach(p => {
+        const w = document.createElement('div');
+        w.className = 'swatch-wrap' + (save.color === p.hex ? ' active' : '');
+        const b = document.createElement('button'); b.className = 'swatch'; b.style.background = p.hex;
+        const label = document.createElement('span'); label.textContent = p.name;
+        w.append(b, label);
+        w.onclick = () => {
+          save.color = p.hex; bodyMat.color.set(p.hex); persist();
+          renderSwatches(); updateShowroomPreview(); showToast(`تم اختيار اللون: ${p.name}`);
+        };
+        swWrap.appendChild(w);
+      });
+    }
+    function renderDots(id, lv, maxLv = 5) {
+      const el = document.getElementById(id); el.innerHTML = '';
+      for (let i = 1; i <= maxLv; i++) {
+        const d = document.createElement('span'); d.className = 'lv-dot' + (i <= lv ? ' on' : ''); el.appendChild(d);
+      }
+    }
+    function updateShowroomPreview() {
+      document.getElementById('garage-cash').textContent = save.cash;
+      document.getElementById('svg-paint-body').setAttribute('fill', save.color);
+      const exG = document.getElementById('svg-exhaust-group');
+      if (save.exhaust === 'stock') exG.innerHTML = '<rect x="84" y="114" width="62" height="10" rx="5" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>';
+      else if (save.exhaust === 'dual') exG.innerHTML = '<rect x="76" y="108" width="70" height="8" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/><rect x="76" y="119" width="70" height="8" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>';
+      else exG.innerHTML = '<rect x="72" y="107" width="74" height="9" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/><rect x="72" y="119" width="74" height="9" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>';
+
+      const exBonus = EXHAUST_META[save.exhaust].speedBonus;
+      const topKmh = Math.round((34 + (save.engineLv - 1) * 4.2 + exBonus) * 2.6);
+      const powerPct = 100 + (save.engineLv - 1) * 12 + exBonus * 2;
+      document.getElementById('spec-speed-val').textContent = `${topKmh} كم/س`;
+      document.getElementById('spec-speed-bar').style.width = `${Math.min(100, (topKmh / 165) * 100)}%`;
+      document.getElementById('spec-power-val').textContent = `${powerPct}%`;
+      document.getElementById('spec-power-bar').style.width = `${Math.min(100, (powerPct / 190) * 100)}%`;
+      document.getElementById('spec-nitro-val').textContent = `Lv ${save.nitroLv}`;
+      document.getElementById('spec-nitro-bar').style.width = `${Math.min(100, save.nitroLv * 20)}%`;
+      document.getElementById('spec-exhaust-name').textContent = EXHAUST_META[save.exhaust].name;
+
+      document.querySelectorAll('.ex-btn').forEach(btn => {
+        const key = btn.dataset.ex, owned = save.ownedExhausts.includes(key);
+        btn.classList.toggle('active', save.exhaust === key);
+        btn.innerHTML = `${EXHAUST_META[key].name}<br><small>${owned ? (save.exhaust === key ? 'مُركّب' : 'مملوك') : EXHAUST_META[key].price + ' ج.م'}</small>`;
+      });
+      renderDots('dots-engine', save.engineLv); renderDots('dots-nitro', save.nitroLv);
+    }
+    document.querySelectorAll('.ex-btn').forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.dataset.ex, meta = EXHAUST_META[key];
+        if (!save.ownedExhausts.includes(key)) {
+          if (save.cash < meta.price) return showToast(`تحتاج ${meta.price} ج.م لشراء ${meta.name}`);
+          save.cash -= meta.price; save.ownedExhausts.push(key);
+        }
+        save.exhaust = key; persist(); rebuild3DExhaust(); updateShowroomPreview();
+        playTone(760, 0.16, 'triangle', 0.08); showToast(`تم تركيب عادم: ${meta.name}`);
+      };
+    });
+    function refreshGarageUI() { renderSwatches(); updateShowroomPreview(); }
+    refreshGarageUI();
+
+    document.getElementById('btn-upg-engine').onclick = () => {
+      if (save.cash < 250) return showToast('تحتاج 250 ج.م للترقية');
+      save.cash -= 250; save.engineLv += 1; persist(); refreshGarageUI(); playTone(880, 0.2, 'triangle', 0.09); showToast('تمت ترقية المحرك!');
+    };
+    document.getElementById('btn-upg-nitro').onclick = () => {
+      if (save.cash < 200) return showToast('تحتاج 200 ج.م للترقية');
+      save.cash -= 200; save.nitroLv += 1; persist(); refreshGarageUI(); playTone(980, 0.2, 'triangle', 0.09); showToast('تمت ترقية النيترو!');
+    };
+    document.getElementById('btn-refill').onclick = () => {
+      if (save.cash < 60) return showToast('تحتاج 60 ج.م للتعبئة');
+      save.cash -= 60; state.fuel = 100;
+      if (typeof dayCycle !== 'undefined') dayCycle.shiftFuelSpent += 60;
+      persist(); refreshGarageUI(); showToast('تمت التعبئة بالكامل');
+    };
+    document.getElementById('btn-oil-change').onclick = () => {
+      if (save.cash < 80) return showToast('تحتاج 80 ج.م لتغيير الزيت');
+      save.cash -= 80; save.oilKm = 0;
+      save.bikeCondition = Math.min(100, (save.bikeCondition ?? 100) + 25);
+      persist(); refreshGarageUI(); syncShiftHud();
+      playTone(720, 0.16, 'triangle', 0.08);
+      showToast('تم تغيير الزيت بنجاح (+25% حالة الموتوسيكل)');
+    };
+    document.getElementById('btn-service-bike').onclick = () => {
+      if (save.cash < 120) return showToast('تحتاج 120 ج.م لصيانة الفرامل والكاوتش');
+      save.cash -= 120; save.bikeCondition = 100;
+      persist(); refreshGarageUI(); syncShiftHud();
+      playTone(840, 0.18, 'triangle', 0.09);
+      showToast('صيانة شاملة للفرامل والكاوتش — الحالة رجعت 100%!');
+    };
+
+    // Quality buttons
+    document.querySelectorAll('.q-btn').forEach(btn => {
+      btn.onclick = () => { applyQuality(btn.dataset.q); showToast(`تم ضبط الجودة: ${btn.textContent}`); };
+    });
+
+    const sfxBtn = document.getElementById('btn-toggle-sfx');
+    sfxBtn.onclick = () => {
+      save.sfx = !save.sfx; persist();
+      sfxBtn.textContent = `المؤثرات الصوتية: ${save.sfx ? 'تعمل' : 'مغلقة'}`;
+      sfxBtn.classList.toggle('active-toggle', save.sfx);
+    };
+    document.getElementById('btn-settings').onclick = () => { state.paused = true; document.getElementById('settings-modal').classList.add('open'); };
+    document.getElementById('btn-close-settings').onclick = () => { document.getElementById('settings-modal').classList.remove('open'); if (state.running) state.paused = false; };
+
+    document.getElementById('btn-sleep-confirm').onclick = () => {
+      save.day += 1; save.bestCash = Math.max(save.bestCash, state.cash); persist();
+      state.shiftActive = true; state.timeLeft = 120; state.cash = 0; state.deliveries = 0;
+      state.fuel = 100; state.nitro = 100; state.speed = 0; setTOD(0);
+      document.getElementById('sleep-modal').classList.remove('open');
+      state.paused = false; pickNextMission(); showToast(`صباح الخير! بدأت وردية اليوم ${save.day}`);
+    };
+    document.getElementById('btn-sleep-cancel').onclick = () => {
+      document.getElementById('sleep-modal').classList.remove('open');
+      if (state.running) state.paused = false;
+    };
+
+    document.getElementById('stats-summary').textContent =
+      `زيارات: ${save.telemetry.visits} • ورديات: ${save.telemetry.starts} • أعلى رصيد: ${save.bestCash} ج.م`;
+
+    document.getElementById('btn-start').onclick = () => {
+      ensureAudio(); save.telemetry.starts += 1; persist();
+      document.getElementById('start-modal').classList.remove('open');
+      state.running = true; state.paused = false;
+    };
+    document.getElementById('btn-pause').onclick = () => {
+      if (!state.running) return;
+      state.paused = !state.paused;
+      document.getElementById('btn-pause').textContent = state.paused ? 'استئناف' : 'إيقاف';
+    };
+    document.getElementById('btn-cam').onclick = toggleCamera;
+    document.getElementById('btn-save').onclick = manualSave;
+    document.getElementById('btn-uber').onclick = toggleUberMode;
+    document.getElementById('btn-dismount').onclick = toggleDismount;
+    document.getElementById('btn-tod').onclick = () => setTOD(state.todIndex + 1);
+    document.getElementById('btn-garage').onclick = () => { state.paused = true; refreshGarageUI(); document.getElementById('garage-modal').classList.add('open'); };
+    document.getElementById('btn-open-garage-start').onclick = () => { refreshGarageUI(); document.getElementById('garage-modal').classList.add('open'); };
+    document.getElementById('btn-close-garage').onclick = () => { document.getElementById('garage-modal').classList.remove('open'); if (state.running) state.paused = false; };
+    document.getElementById('btn-ad-time').onclick = () => {
+      ensureAudio(); showToast('جاري عرض إعلان مكافأة...');
+      setTimeout(() => {
+        state.timeLeft += 60; state.shiftActive = true; save.telemetry.adBoosts += 1; persist();
+        updateMissionUI(); playTone(740, 0.25, 'sine', 0.09); showToast('تمت إضافة +60 ثانية للوردية!');
+      }, 600);
+    };
+
+    let mapExpanded = false;
+    function toggleMinimap() {
+      mapExpanded = !mapExpanded;
+      const w = document.getElementById('minimap-wrap');
+      w.style.width = mapExpanded ? '260px' : '164px'; w.style.height = mapExpanded ? '260px' : '164px';
+    }
+    document.getElementById('minimap-wrap').onclick = toggleMinimap;
+
+    const mmCanvas = document.getElementById('minimap'), mmCtx = mmCanvas.getContext('2d');
+    function drawMinimap() {
+      const w = mmCanvas.width, h = mmCanvas.height;
+      mmCtx.clearRect(0, 0, w, h); mmCtx.fillStyle = '#0b1220'; mmCtx.fillRect(0, 0, w, h);
+      const px = state.riderMode === 'on_foot' ? state.onFootPos.x : bike.position.x;
+      const pz = state.riderMode === 'on_foot' ? state.onFootPos.z : bike.position.z;
+      const scale = 0.26;
+      mmCtx.strokeStyle = '#475569'; mmCtx.lineWidth = 5;
+      mmCtx.beginPath(); mmCtx.arc(w/2 - px*scale, h/2 - pz*scale, 42*scale, 0, Math.PI*2); mmCtx.stroke();
+      mmCtx.fillStyle = '#3b82f6';
+      mmCtx.beginPath(); mmCtx.arc(w/2 + (PLAYER_HOME.x - px)*scale, h/2 + (PLAYER_HOME.z - pz)*scale, 5.5, 0, Math.PI*2); mmCtx.fill();
+      mmCtx.fillStyle = '#0ea5e9';
+      mmCtx.beginPath(); mmCtx.arc(w/2 + (FUEL_STATION.x - px)*scale, h/2 + (FUEL_STATION.z - pz)*scale, 4.5, 0, Math.PI*2); mmCtx.fill();
+      if (state.shiftActive) {
+        const t = mission.state === 'pickup' ? mission.pickup : mission.dropoff;
+        mmCtx.fillStyle = mission.state === 'pickup' ? '#f59e0b' : '#10b981';
+        mmCtx.beginPath(); mmCtx.arc(w/2 + (t.x - px)*scale, h/2 + (t.z - pz)*scale, 5, 0, Math.PI*2); mmCtx.fill();
+      }
+      mmCtx.fillStyle = '#ffffff';
+      mmCtx.beginPath(); mmCtx.arc(w/2, h/2, 4.5, 0, Math.PI*2); mmCtx.fill();
+    }
+
+    // =========================================================
+    // 11. MAIN LOOP
+    // =========================================================
+    const SHIFTS = [
+      { id: 'morning', label: 'الصباح (1/3)', duration: 360, tod: 0, note: 'وردية الصباح — 6 دقائق' },
+      { id: 'maghrib', label: 'المغرب (2/3)', duration: 180, tod: 1, note: 'وردية المغرب — 3 دقائق' },
+      { id: 'night',   label: 'الليل (3/3)',   duration: 360, tod: 2, note: 'وردية الليل — 6 دقائق' }
+    ];
+    const DAILY_RENT = 120;
+
+    const dayCycle = {
+      shiftIndex: 0,
+      shiftCash: 0,
+      shiftDeliveries: 0,
+      shiftFuelSpent: 0,
+      shiftFoodSpent: 0,
+      energy: 100,
+      history: [] // { label, cash, deliveries, food, net }
+    };
+
+    function syncShiftHud() {
+      const s = SHIFTS[dayCycle.shiftIndex] || SHIFTS[0];
+      document.getElementById('hud-shift-name').textContent = s.label;
+      const eVal = Math.round(dayCycle.energy);
+      const eEl = document.getElementById('hud-energy');
+      eEl.textContent = eVal;
+      eEl.style.color = eVal < 25 ? '#fca5a5' : (eVal < 50 ? '#fde68a' : '#6ee7b7');
+      const cVal = Math.round(save.bikeCondition ?? 100);
+      const cEl = document.getElementById('hud-cond');
+      if (cEl) {
+        cEl.textContent = cVal;
+        cEl.style.color = cVal < 30 ? '#fca5a5' : (cVal < 60 ? '#fde68a' : '#6ee7b7');
+      }
+      const rEl = document.getElementById('hud-rating');
+      if (rEl) rEl.textContent = Number(save.rating ?? 5.0).toFixed(1);
+    }
+    syncShiftHud();
+
+    function openShiftSummaryModal() {
+      state.paused = true;
+      const s = SHIFTS[dayCycle.shiftIndex] || SHIFTS[0];
+      const net = dayCycle.shiftCash - dayCycle.shiftFoodSpent - dayCycle.shiftFuelSpent;
+      document.getElementById('shift-modal-title').textContent = `انتهت ${s.note}`;
+      document.getElementById('shift-summary-stats').innerHTML =
+        `• إيراد التوصيلات: <strong>${dayCycle.shiftCash} ج.م</strong> (${dayCycle.shiftDeliveries} طلب)<br>` +
+        `• مصروف الأكل: <strong>${dayCycle.shiftFoodSpent} ج.م</strong><br>` +
+        `• مصروف الوقود: <strong>${dayCycle.shiftFuelSpent} ج.م</strong><br>` +
+        `• الصافي: <strong style="color:${net >= 0 ? '#6ee7b7' : '#fca5a5'}">${net} ج.م</strong>`;
+      document.getElementById('food-status-msg').textContent = `طاقتك الحالية: ${Math.round(dayCycle.energy)}% • رصيدك: ${save.cash} ج.م`;
+      const isLast = dayCycle.shiftIndex >= SHIFTS.length - 1;
+      document.getElementById('btn-next-shift').textContent = isLast ? 'إنهاء الورديات (روّح البيت للنوم)' : 'ابدأ الوردية التالية';
+      document.getElementById('shift-modal').classList.add('open');
+    }
+
+    function buyMeal(name, cost, energyGain) {
+      if (save.cash < cost) return showToast(`رصيدك غير كافٍ لشراء ${name} (${cost} ج.م)`);
+      save.cash -= cost;
+      dayCycle.shiftFoodSpent += cost;
+      dayCycle.energy = Math.min(100, dayCycle.energy + energyGain);
+      persist();
+      syncShiftHud();
+      document.getElementById('food-status-msg').textContent = `اشتريت ${name} — طاقتك: ${Math.round(dayCycle.energy)}% • رصيدك: ${save.cash} ج.م`;
+      playTone(640, 0.16, 'triangle', 0.08);
+      showToast(`بالهنا والشفا! اشتريت ${name}`);
+    }
+
+    document.getElementById('buy-food-koshary').onclick = () => buyMeal('كشري الحصري', 45, 35);
+    document.getElementById('buy-food-shawarma').onclick = () => buyMeal('شاورما المحور', 75, 65);
+    document.getElementById('buy-food-meal').onclick = () => buyMeal('وجبة كاملة', 110, 100);
+
+    document.getElementById('btn-next-shift').onclick = () => {
+      const s = SHIFTS[dayCycle.shiftIndex] || SHIFTS[0];
+      const net = dayCycle.shiftCash - dayCycle.shiftFoodSpent - dayCycle.shiftFuelSpent;
+      dayCycle.history.push({
+        label: s.label,
+        cash: dayCycle.shiftCash,
+        deliveries: dayCycle.shiftDeliveries,
+        food: dayCycle.shiftFoodSpent,
+        net
+      });
+      document.getElementById('shift-modal').classList.remove('open');
+
+      if (dayCycle.shiftIndex < SHIFTS.length - 1) {
+        dayCycle.shiftIndex += 1;
+        dayCycle.shiftCash = 0;
+        dayCycle.shiftDeliveries = 0;
+        dayCycle.shiftFuelSpent = 0;
+        dayCycle.shiftFoodSpent = 0;
+        state.timeLeft = SHIFTS[dayCycle.shiftIndex].duration;
+        state.shiftActive = true;
+        setTOD(SHIFTS[dayCycle.shiftIndex].tod);
+        syncShiftHud();
+        updateMissionUI();
+        state.paused = false;
+        showToast(`بدأت ${SHIFTS[dayCycle.shiftIndex].note}`);
+      } else {
+        state.shiftActive = false;
+        updateMissionUI();
+        state.paused = false;
+        showToast('خلصت التلات ورديات! توجه للبيت (الأزرق) ونام وشوف ملخص اليوم.');
+      }
+    };
+
+    document.getElementById('btn-shift-free-roam').onclick = () => {
+      document.getElementById('shift-modal').classList.remove('open');
+      state.shiftActive = false;
+      updateMissionUI();
+      state.paused = false;
+    };
+
+    // Enhance sleep modal to show full day summary + apartment rent
+    const origSleepBtn = document.getElementById('btn-sleep-confirm');
+    origSleepBtn.onclick = () => {
+      const totalCash = dayCycle.history.reduce((a, b) => a + b.cash, 0) + dayCycle.shiftCash;
+      const totalFood = dayCycle.history.reduce((a, b) => a + b.food, 0) + dayCycle.shiftFoodSpent;
+      const totalDeliveries = dayCycle.history.reduce((a, b) => a + b.deliveries, 0) + dayCycle.shiftDeliveries;
+      const rentPaid = Math.min(save.cash, DAILY_RENT);
+      save.cash = Math.max(0, save.cash - DAILY_RENT);
+      save.day += 1;
+      save.bestCash = Math.max(save.bestCash, state.cash);
+      persist();
+
+      dayCycle.shiftIndex = 0;
+      dayCycle.shiftCash = 0; dayCycle.shiftDeliveries = 0; dayCycle.shiftFuelSpent = 0; dayCycle.shiftFoodSpent = 0;
+      dayCycle.energy = 100;
+      dayCycle.history = [];
+
+      state.shiftActive = true;
+      state.timeLeft = SHIFTS[0].duration;
+      state.cash = 0; state.deliveries = 0; state.fuel = 100; state.nitro = 100; state.speed = 0;
+      setTOD(SHIFTS[0].tod);
+      syncShiftHud();
+      document.getElementById('sleep-modal').classList.remove('open');
+      state.paused = false;
+      pickNextMission();
+      showToast(`صحيت لليوم ${save.day}! تم خصم إيجار الشقة (${rentPaid}/${DAILY_RENT} ج.م).`);
+    };
+
+    // Hook into tryInteract to display full day breakdown in sleep-summary
+    const _origInteract = tryInteract;
+    tryInteract = function() {
+      const px = state.riderMode === 'on_foot' ? state.onFootPos.x : bike.position.x;
+      const pz = state.riderMode === 'on_foot' ? state.onFootPos.z : bike.position.z;
+      if (Math.hypot(px - PLAYER_HOME.x, pz - PLAYER_HOME.z) <= PLAYER_HOME.radius + 8) {
+        state.paused = true;
+        const rows = dayCycle.history.map(h => `• ${h.label}: دخل ${h.cash} | أكل ${h.food} | صافي ${h.net}`).join('<br>');
+        const totalCash = dayCycle.history.reduce((a, b) => a + b.cash, 0) + dayCycle.shiftCash;
+        const totalFood = dayCycle.history.reduce((a, b) => a + b.food, 0) + dayCycle.shiftFoodSpent;
+        const netDay = totalCash - totalFood - DAILY_RENT;
+        document.getElementById('sleep-summary').innerHTML =
+          `<strong>ملخص اليوم ${save.day}</strong><br>` +
+          (rows ? rows + '<br>' : '') +
+          `• إجمالي الدخل: <strong>${totalCash} ج.م</strong> • مصروف الأكل: <strong>${totalFood} ج.م</strong><br>` +
+          `• إيجار الشقة اليومي: <strong>${DAILY_RENT} ج.م</strong><br>` +
+          `• صافي اليوم بعد الإيجار: <strong style="color:${netDay >= 0 ? '#6ee7b7' : '#fca5a5'}">${netDay} ج.م</strong>`;
+        document.getElementById('sleep-modal').classList.add('open');
+        return;
+      }
+      _origInteract();
+    };
+
+    let lastT = performance.now();
+    const promptEl = document.getElementById('prompt-banner');
+
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min((now - lastT) / 1000, 0.05);
+      lastT = now;
+
+      // Dynamic weather cycle (sunny <-> rain)
+      weatherState.timer -= dt;
+      if (weatherState.timer <= 0) {
+        weatherState.isRaining = !weatherState.isRaining;
+        weatherState.timer = weatherState.isRaining ? 40 : 55;
+        const wb = document.getElementById('hud-weather-badge');
+        if (wb) {
+          wb.textContent = weatherState.isRaining ? 'الطقس: ممطر 🌧️' : 'الطقس: مشمس ☀️';
+          wb.style.color = weatherState.isRaining ? '#60a5fa' : '#fde68a';
+        }
+        if (state.running) showToast(weatherState.isRaining ? 'الدنيا بدأت تمطر! خلي بالك من الفرامل واللفات.' : 'الجو راق والمطر وقف.');
+      }
+      rainPoints.visible = weatherState.isRaining;
+      if (weatherState.isRaining) {
+        const rp = rainGeo.attributes.position.array;
+        const focusX = state.riderMode === 'on_foot' ? state.onFootPos.x : bike.position.x;
+        const focusZ = state.riderMode === 'on_foot' ? state.onFootPos.z : bike.position.z;
+        for (let i = 0; i < activeRainCount; i++) {
+          rp[i * 3 + 1] -= 42 * dt;
+          if (rp[i * 3 + 1] < 0) {
+            rp[i * 3] = focusX + (Math.random() - 0.5) * 140;
+            rp[i * 3 + 1] = 48 + Math.random() * 14;
+            rp[i * 3 + 2] = focusZ + (Math.random() - 0.5) * 140;
+          }
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      }
+
+      traffic.forEach(tr => {
+        tr.angle += tr.speed * dt;
+        tr.mesh.position.set(Math.cos(tr.angle) * tr.radius, 0.85, Math.sin(tr.angle) * tr.radius);
+        tr.mesh.rotation.y = -tr.angle;
+      });
+
+      npcBikes.forEach(nb => {
+        if (nb.fallenTimer > 0) {
+          nb.fallenTimer -= dt;
+          nb.mesh.rotation.z = THREE.MathUtils.lerp(nb.mesh.rotation.z, nb.fallSide * 1.4, 0.18);
+          nb.mesh.position.y = THREE.MathUtils.lerp(nb.mesh.position.y, 0.25, 0.18);
+        } else {
+          nb.angle += nb.speed * dt;
+          nb.mesh.position.set(Math.cos(nb.angle) * nb.radius, 0.2, Math.sin(nb.angle) * nb.radius);
+          nb.mesh.rotation.y = -nb.angle;
+          nb.mesh.rotation.z = THREE.MathUtils.lerp(nb.mesh.rotation.z, 0, 0.12);
+        }
+      });
+
+      marker.rotation.y += dt * 1.4;
+      updateNpcSequence(dt);
+
+      if (state.running && !state.paused) {
+        const gp = readGamepad();
+
+        if (state.shiftActive) {
+          state.timeLeft = Math.max(0, state.timeLeft - dt);
+          if (state.timeLeft <= 0) {
+            state.shiftActive = false;
+            save.bestCash = Math.max(save.bestCash, state.cash); persist();
+            openShiftSummaryModal();
+          }
+        }
+
+        if (state.riderMode === 'dismounting') {
+          state.animT = Math.min(1, state.animT + dt * 2.8);
+          const sideX = Math.cos(state.yaw) * 1.9 * state.animT;
+          const sideZ = -Math.sin(state.yaw) * 1.9 * state.animT;
+          rider.position.set(1.9 * state.animT, 1.25 - 0.85 * state.animT, -0.15);
+          if (state.animT >= 1) {
+            state.riderMode = 'on_foot'; bike.remove(rider); scene.add(rider);
+            state.onFootPos.set(bike.position.x + sideX, 0.1, bike.position.z + sideZ);
+            state.onFootYaw = state.yaw; rider.position.copy(state.onFootPos);
+            document.getElementById('btn-dismount').textContent = 'ركوب (F)';
+          }
+        } else if (state.riderMode === 'mounting') {
+          state.animT = Math.min(1, state.animT + dt * 2.8);
+          rider.position.set(
+            THREE.MathUtils.lerp(state.onFootPos.x, bike.position.x, state.animT),
+            THREE.MathUtils.lerp(0.1, 1.45, state.animT),
+            THREE.MathUtils.lerp(state.onFootPos.z, bike.position.z, state.animT)
+          );
+          if (state.animT >= 1) {
+            state.riderMode = 'mounted'; scene.remove(rider); bike.add(rider);
+            rider.position.set(0, 1.25, -0.15); rider.visible = (state.camMode !== 'first');
+            document.getElementById('btn-dismount').textContent = 'نزول (F)';
+          }
+        } else if (state.riderMode === 'on_foot') {
+          const moveF = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) + (gp.accel - gp.brake);
+          const turn = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) + gp.steer;
+          state.onFootYaw += turn * 2.6 * dt;
+          state.onFootPos.x += Math.sin(state.onFootYaw) * moveF * 9.5 * dt;
+          state.onFootPos.z += Math.cos(state.onFootYaw) * moveF * 9.5 * dt;
+          rider.position.copy(state.onFootPos); rider.rotation.y = state.onFootYaw;
+        } else {
+          if (state.animLock) { state.speed = 0; } else if (state.crashTimer > 0) {
+            state.crashTimer -= dt; state.speed *= Math.pow(0.1, dt);
+            bike.rotation.z = THREE.MathUtils.lerp(bike.rotation.z, state.fallSide * 1.38, 0.2);
+          } else {
+            const accelIn = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) || gp.accel;
+            const brakeIn = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) || gp.brake;
+            const turnRate = ((keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0)) || gp.steer;
+            const lowEnergy = dayCycle.energy < 25;
+            if (lowEnergy && now - (state.lastHungerWarn || 0) > 12000) {
+              state.lastHungerWarn = now;
+              showToast('طاقتك أقل من 25%! اشتري أكل بعد الوردية — النيترو أبطأ.');
+            }
+            const boost = ((keys['ShiftLeft'] || keys['ShiftRight']) || gp.boost) && state.nitro > 1 && state.fuel > 0.2 && !lowEnergy;
+            const condFactor = Math.max(0.65, (save.bikeCondition ?? 100) / 100);
+            const energyFactor = lowEnergy ? 0.82 : 1.0;
+
+            const exBonus = EXHAUST_META[save.exhaust].speedBonus;
+            const maxSpeed = (34 + (save.engineLv - 1) * 4.2 + exBonus) * (boost ? 1.35 : 1) * (state.fuel > 0 ? 1 : 0.35) * condFactor * energyFactor;
+            if (accelIn > 0.05) state.speed = Math.min(maxSpeed, state.speed + 36 * accelIn * dt);
+            else if (brakeIn > 0.05) state.speed = Math.max(-14, state.speed - (weatherState.isRaining ? 28 : 45) * brakeIn * dt);
+            else state.speed *= Math.pow(0.35, dt);
+
+            if (boost) {
+              state.nitro = Math.max(0, state.nitro - (26 - save.nitroLv * 2) * dt);
+              state.fuel = Math.max(0, state.fuel - 1.2 * dt);
+            } else {
+              state.nitro = Math.min(100, state.nitro + 12 * dt);
+              if (Math.abs(state.speed) > 1) {
+                state.fuel = Math.max(0, state.fuel - 0.38 * dt);
+                dayCycle.energy = Math.max(15, dayCycle.energy - 0.14 * dt);
+                save.bikeCondition = Math.max(20, (save.bikeCondition ?? 100) - 0.08 * dt);
+                save.oilKm = (save.oilKm ?? 0) + Math.abs(state.speed) * dt * 0.01;
+              }
+            }
+
+            const speedFactor = Math.min(1, Math.abs(state.speed) / 10);
+            state.yaw += turnRate * 2.25 * speedFactor * dt * (state.speed >= -0.5 ? 1 : -1);
+            bike.rotation.y = state.yaw;
+            bike.rotation.z = THREE.MathUtils.lerp(bike.rotation.z, -turnRate * Math.min(0.28, Math.abs(state.speed) * 0.01), 0.16);
+            handlebarGroup.rotation.y = turnRate * 0.26;
+            leverR.rotation.y = brakeIn > 0.1 ? 0.55 : 0.18;
+            leverL.rotation.y = boost ? -0.5 : -0.18;
+
+            const nextX = bike.position.x + Math.sin(state.yaw) * state.speed * dt;
+            const nextZ = bike.position.z + Math.cos(state.yaw) * state.speed * dt;
+            let blocked = false;
+            for (const c of colliders) {
+              if (Math.hypot(nextX - c.x, nextZ - c.z) < c.r + 2.2) { blocked = true; break; }
+            }
+            if (!blocked) { bike.position.x = nextX; bike.position.z = nextZ; }
+            else { state.speed *= -0.25; playTone(130, 0.12, 'sawtooth', 0.07); }
+          }
+
+          if (!state.grounded || state.y > 0.2) {
+            state.vy -= 30 * dt; state.y += state.vy * dt;
+            if (state.y <= 0.2) { state.y = 0.2; state.vy = 0; state.grounded = true; }
+          }
+          bike.position.y = state.y;
+          fw.rotation.x += state.speed * dt * 1.4; rw.rotation.x += state.speed * dt * 1.4;
+
+          for (const tr of traffic) {
+            const dist = Math.hypot(bike.position.x - tr.mesh.position.x, bike.position.z - tr.mesh.position.z);
+            if (dist < 2.8 && state.y < 1.9 && state.crashTimer <= 0) {
+              state.speed *= -0.3; playTone(110, 0.18, 'sawtooth', 0.08);
+            }
+          }
+
+          for (const nb of npcBikes) {
+            if (nb.fallenTimer <= 0) {
+              const dist = Math.hypot(bike.position.x - nb.mesh.position.x, bike.position.z - nb.mesh.position.z);
+              if (dist < 2.2 && state.y < 1.6 && state.crashTimer <= 0) {
+                const side = Math.random() > 0.5 ? 1 : -1;
+                state.crashTimer = 2.0; state.fallSide = side;
+                nb.fallenTimer = 2.6; nb.fallSide = -side;
+                playTone(95, 0.28, 'sawtooth', 0.11);
+                showToast('خبطت في موتوسيكل! الاتنين وقعوا');
+              }
+            }
+          }
+        }
+
+        const px = state.riderMode === 'on_foot' ? state.onFootPos.x : bike.position.x;
+        const pz = state.riderMode === 'on_foot' ? state.onFootPos.z : bike.position.z;
+        if (Math.hypot(px - PLAYER_HOME.x, pz - PLAYER_HOME.z) <= PLAYER_HOME.radius + 6) {
+          promptEl.textContent = 'اضغط E لدخول البيت والنوم وبدء وردية جديدة'; promptEl.classList.add('show');
+        } else if (Math.hypot(px - FUEL_STATION.x, pz - FUEL_STATION.z) <= FUEL_STATION.radius + 6) {
+          promptEl.textContent = 'اضغط E لتعبئة الوقود مجاناً في المحطة'; promptEl.classList.add('show');
+        } else {
+          promptEl.classList.remove('show');
+        }
+
+        // Radar speed camera check on Central Axis
+        const currKmh = Math.round(Math.abs(state.speed) * 2.6);
+        for (const rz of RADAR_ZONES) {
+          if (Math.hypot(bike.position.x - rz.x, bike.position.z - rz.z) < rz.radius && currKmh > rz.limitKmh) {
+            if (now - (state.lastRadarFine || 0) > 10000) {
+              state.lastRadarFine = now;
+              save.cash = Math.max(0, save.cash - 20);
+              state.cash = Math.max(0, state.cash - 20);
+              persist();
+              playTone(220, 0.25, 'square', 0.09);
+              showToast(`📸 ${rz.name}: مخالفة سرعة (${currKmh} كم/س)! -20 ج.م`);
+            }
+          }
+        }
+
+        // Order heat decay
+        const heatWrap = document.getElementById('hud-heat-wrap');
+        const heatEl = document.getElementById('hud-heat');
+        if (state.shiftActive && mission.state === 'dropoff') {
+          mission.heat = Math.max(25, (mission.heat ?? 100) - (weatherState.isRaining ? 2.2 : 1.4) * dt);
+          if (heatWrap) heatWrap.style.display = 'inline';
+          if (heatEl) {
+            const hv = Math.round(mission.heat);
+            heatEl.textContent = hv;
+            heatEl.style.color = hv < 50 ? '#fca5a5' : (hv < 75 ? '#fde68a' : '#6ee7b7');
+          }
+        } else {
+          if (heatWrap) heatWrap.style.display = 'none';
+        }
+
+        if (state.shiftActive) {
+          const target = mission.state === 'pickup' ? mission.pickup : mission.dropoff;
+          if (!npcAnim.active && Math.hypot(px - target.x, pz - target.z) < 11) {
+            if (mission.state === 'pickup') {
+              if (state.jobMode === 'uber') {
+                startNpcSequence('uber_pickup', () => {
+                  mission.state = 'dropoff';
+                  mission.pickupTime = now;
+                  mission.heat = 100;
+                  updateMissionUI();
+                });
+              } else {
+                mission.state = 'dropoff';
+                mission.pickupTime = now;
+                mission.heat = 100;
+                playTone(587, 0.16, 'triangle', 0.09);
+                showToast(`تم استلام الأوردر من ${mission.pickup.name} — وصّله سخن وبسرعة!`);
+                updateMissionUI();
+              }
+            } else {
+              const finishDropoff = () => {
+                const elapsedSec = mission.pickupTime ? (now - mission.pickupTime) / 1000 : 30;
+                const isMaghrib = dayCycle.shiftIndex === 1;
+                const peakMult = isMaghrib ? 1.5 : 1.0;
+                const isUpscale = Boolean(mission.dropoff.upscale);
+                let speedBonus = 0;
+                let ratingDelta = 0;
+                let tip = 0;
+                let note = '';
+                if (elapsedSec <= 25) {
+                  speedBonus = 30; ratingDelta = 0.1; note += ' (سريع +30)';
+                } else if (elapsedSec > 55) {
+                  speedBonus = -25; ratingDelta = -0.2; note += ' (تأخير -25)';
+                }
+                if (state.jobMode === 'delivery') {
+                  const heatVal = Math.round(mission.heat ?? 100);
+                  if (heatVal >= 75) {
+                    tip += 15; note += ' (سخن! +15)';
+                  } else if (heatVal < 45) {
+                    ratingDelta -= 0.15; note += ' (الأكل برد!)';
+                  }
+                }
+                if (isUpscale && (save.rating ?? 5.0) >= 4.2) {
+                  const randTip = 20 + Math.floor(Math.random() * 41); // 20..60 EGP
+                  tip += randTip;
+                  note += ` (بقشيش زايد +${randTip})`;
+                }
+                const totalReward = Math.max(40, Math.round(mission.dropoff.reward * peakMult) + speedBonus + tip);
+                save.rating = Math.max(1.0, Math.min(5.0, (save.rating ?? 5.0) + ratingDelta));
+                state.cash += totalReward; save.cash += totalReward;
+                dayCycle.shiftCash += totalReward; dayCycle.shiftDeliveries += 1;
+                save.deliveries += 1; state.deliveries += 1; persist(); syncShiftHud();
+                playTone(880, 0.24, 'sine', 0.1);
+                showToast(`${state.jobMode === 'uber' ? 'وصلت الراكب!' : 'تم التسليم!'} +${totalReward} ج.م${isMaghrib ? ' [ذروة المغرب x1.5]' : ''}${note}`);
+                pickNextMission();
+              };
+              startNpcSequence(state.jobMode === 'uber' ? 'uber_dropoff' : 'delivery_dropoff', finishDropoff);
+            }
+          }
+        }
+
+        if (engineOsc && engineGain) {
+          engineOsc.frequency.value = state.riderMode === 'mounted' ? 60 + Math.abs(state.speed) * 3.4 : 48;
+          engineGain.gain.value = (state.paused || !save.sfx) ? 0.0001 : (state.riderMode === 'mounted' ? 0.025 : 0.004);
+        }
+      }
+
+      if (state.riderMode === 'on_foot') {
+        const cx = state.onFootPos.x - Math.sin(state.onFootYaw) * 8;
+        const cz = state.onFootPos.z - Math.cos(state.onFootYaw) * 8;
+        camera.position.lerp(new THREE.Vector3(cx, 4.2, cz), 0.15);
+        camera.lookAt(state.onFootPos.x, 1.5, state.onFootPos.z);
+      } else if (state.camMode === 'first') {
+        const fpX = bike.position.x + Math.sin(state.yaw) * 0.2;
+        const fpZ = bike.position.z + Math.cos(state.yaw) * 0.2;
+        camera.position.set(fpX, bike.position.y + 2.08, fpZ);
+        camera.lookAt(bike.position.x + Math.sin(state.yaw) * 14, bike.position.y + 1.48, bike.position.z + Math.cos(state.yaw) * 14);
+      } else {
+        const camDist = 13.5;
+        const camX = bike.position.x - Math.sin(state.yaw) * camDist;
+        const camZ = bike.position.z - Math.cos(state.yaw) * camDist;
+        camera.position.lerp(new THREE.Vector3(camX, bike.position.y + 6.4, camZ), 0.12);
+        camera.lookAt(bike.position.x + Math.sin(state.yaw) * 8, bike.position.y + 1.8, bike.position.z + Math.cos(state.yaw) * 8);
+      }
+
+      const mins = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+      const secs = String(Math.floor(state.timeLeft % 60)).padStart(2, '0');
+      document.getElementById('hud-time').textContent = state.shiftActive ? `${mins}:${secs}` : 'تجوال حر';
+      document.getElementById('hud-cash').textContent = state.cash;
+      document.getElementById('hud-deliveries').textContent = state.deliveries;
+      document.getElementById('hud-zone').textContent = getZoneName(bike.position.x, bike.position.z);
+      const kmh = Math.round(Math.abs(state.speed) * 2.6);
+      document.getElementById('hud-speed').textContent = kmh;
+      document.getElementById('bar-speed').style.width = `${Math.min(100, kmh)}%`;
+      document.getElementById('hud-fuel').textContent = Math.round(state.fuel);
+      document.getElementById('bar-fuel').style.width = `${state.fuel}%`;
+      document.getElementById('hud-nitro').textContent = Math.round(state.nitro);
+      document.getElementById('bar-nitro').style.width = `${state.nitro}%`;
+
+      drawMinimap();
+      if (state.camMode === 'first') drawPhoneScreen();
+      renderer.render(scene, camera);
+    }
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
